@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================================
-   1. RESET & FULL-BLEED PROPORTIONAL AREA SCALING (INFINIX HOT 40 PRO: 360x732)
+   1. RESET & HEIGHT-DRIVEN FULL-BLEED PROPORTIONAL SCALING (CHROME 360x732)
    ============================================================================ */
 :root {
   --base-w: 360px;
@@ -20,14 +20,17 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
+  position: fixed;
+  inset: 0;
   width: 100%;
   max-width: 100%;
-  height: 100%;
-  height: 100dvh;
+  height: 100svh;
+  max-height: 100svh;
   margin: 0;
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
   font-family: Arial, Helvetica, sans-serif;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
   -webkit-tap-highlight-color: transparent;
@@ -37,13 +40,17 @@ button { font: inherit; }
 
 .viewport-stage {
   position: fixed;
-  inset: 0;
-  width: 100vw;
+  top: 0;
+  left: 0;
+  width: 100%;
   max-width: 100%;
-  height: 100%;
-  height: 100dvh;
+  height: 100svh;
+  max-height: 100svh;
   margin: 0;
-  padding: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   overflow: hidden;
   overscroll-behavior: none;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
@@ -53,7 +60,6 @@ button { font: inherit; }
   position: relative;
   width: 100%;
   height: 100%;
-  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -114,11 +120,12 @@ html.is-tab-hidden .slide *::after {
    ============================================================================ */
 #loadingScreen {
   position: fixed;
-  inset: 0;
-  width: 100vw;
+  top: 0;
+  left: 0;
+  width: 100%;
   max-width: 100%;
-  height: 100%;
-  height: 100dvh;
+  height: 100svh;
+  max-height: 100svh;
   margin: 0;
   padding: 0;
   z-index: 99999;
@@ -136,29 +143,29 @@ html.is-tab-hidden .slide *::after {
 .loading-card {
   position: relative;
   z-index: 2;
-  width: clamp(240px, 80vw, 320px);
-  padding: clamp(22px, 7.5vw, 30px) clamp(24px, 10vw, 40px);
+  width: clamp(220px, 39svh, 320px);
+  padding: clamp(20px, 3.8svh, 30px) clamp(24px, 4.8svh, 40px);
   text-align: center;
-  border-radius: clamp(18px, 6.15vw, 24px);
+  border-radius: clamp(18px, 3.2svh, 24px);
   background: rgba(255, 255, 255, .78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, .75);
   box-shadow: 0 10px 30px rgba(173, 20, 87, .15);
 }
-.loading-title { margin-bottom: clamp(10px, 3.8vw, 15px); color: #ad1457; font-size: clamp(13px, 3.85vw, 15px); font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
-.loading-bar-track { width: 100%; height: clamp(6px, 2vw, 8px); margin-bottom: clamp(8px, 3vw, 12px); overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .75); }
+.loading-title { margin-bottom: clamp(10px, 2svh, 15px); color: #ad1457; font-size: clamp(13px, 2.05svh, 15px); font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+.loading-bar-track { width: 100%; height: clamp(6px, 1.1svh, 8px); margin-bottom: clamp(8px, 1.6svh, 12px); overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .75); }
 .loading-bar-fill { width: 100%; height: 100%; border-radius: 4px; background: linear-gradient(135deg, #ff6b8b 0%, #ad1457 100%); transform-origin: left center; transform: scaleX(0); transition: transform .2s ease; }
-.loading-percentage { color: #666; font-size: clamp(11px, 3.33vw, 13px); font-weight: 700; letter-spacing: 1px; }
+.loading-percentage { color: #666; font-size: clamp(11px, 1.78svh, 13px); font-weight: 700; letter-spacing: 1px; }
 
 /* ============================================================================
-   3. KOMPONEN GLOBAL (GIFT BOX, TOMBOL NEXT, & FLASH KAMERA)
+   3. KOMPONEN GLOBAL (GIFT BOX, TOMBOL NEXT, & FLASH KAMERA — SATUAN CQH)
    ============================================================================ */
 .gift-group {
   position: absolute;
-  top: 40%;
-  left: 22%;
-  width: 59%;
+  top: 40cqh;
+  left: calc(51.5% - 14.51cqh);
+  width: 29.02cqh;
   z-index: 5;
   user-select: none;
   pointer-events: none;
@@ -174,15 +181,15 @@ html.is-tab-hidden .slide *::after {
 
 .btn-next-slide {
   position: absolute;
-  bottom: 30px;
-  right: 25px;
+  bottom: 4.10cqh;
+  right: 3.42cqh;
   z-index: 25;
-  padding: 12px 26px;
+  padding: 1.64cqh 3.55cqh;
   border: 0;
-  border-radius: 30px;
+  border-radius: 999px;
   background: linear-gradient(135deg, #ff6b8b 0%, #ad1457 100%);
   color: #fff;
-  font-size: 14px;
+  font-size: 1.91cqh;
   font-weight: 800;
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -223,13 +230,13 @@ html.is-tab-hidden .slide *::after {
 }
 
 /* ============================================================================
-   4. SLIDE 1 (TUTUP KADO INTERAKTIF)
+   4. SLIDE 1 (TUTUP KADO INTERAKTIF — PROPORSIONAL TERHADAP TINGGI KANVAS)
    ============================================================================ */
 .item1-1 {
   position: absolute;
-  top: 35%;
-  left: 22%;
-  width: 56.5%;
+  top: 35cqh;
+  left: calc(50.25% - 13.895cqh);
+  width: 27.79cqh;
   z-index: var(--s1-item1-z-index, 10);
   cursor: grab;
   touch-action: none;
@@ -243,14 +250,14 @@ html.is-tab-hidden .slide *::after {
 
 .slide1-instruction {
   position: absolute;
-  top: 75%;
+  top: 75cqh;
   left: 50%;
   z-index: 15;
-  padding: 9px 16px;
-  border-radius: 25px;
+  padding: 1.23cqh 2.19cqh;
+  border-radius: 999px;
   background: rgba(255, 255, 255, .92);
   color: #ad1457;
-  font-size: 12px;
+  font-size: 1.64cqh;
   font-weight: 800;
   letter-spacing: 1.4px;
   text-align: center;
@@ -262,7 +269,7 @@ html.is-tab-hidden .slide *::after {
 }
 
 /* ============================================================================
-   5. SLIDE 2 (DEKORASI KELUAR DARI KADO — SATUAN CQW & CQH KANVAS)
+   5. SLIDE 2 (DEKORASI KELUAR DARI KADO — MURNI SATUAN CQH)
    ============================================================================ */
 .slide:not(.active) .item2-2,
 .slide:not(.active) .item2-3,
@@ -276,7 +283,7 @@ html.is-tab-hidden .slide *::after {
 }
 
 .item-base {
-  top: 55% !important;
+  top: 55cqh !important;
   left: 51.5% !important;
   opacity: 0;
   backface-visibility: hidden;
@@ -297,12 +304,12 @@ html.is-tab-hidden .slide *::after {
   100% { opacity: 1; transform: translate3d(var(--final-x), var(--final-y), 0) scale(1); }
 }
 
-.item2-2 { position: absolute; top: 47%; left: -10%; width: 58%; z-index: var(--s2-item2-z-index, 6); user-select: none; --final-x: calc(-10cqw - 51.5cqw); --final-y: calc(47cqh - 55cqh); }
-.item2-3 { position: absolute; top: 33%; left: 44%; width: 69%; z-index: 7; user-select: none; --final-x: calc(44cqw - 51.5cqw); --final-y: calc(33cqh - 55cqh); }
-.item2-4 { position: absolute; top: 32%; left: 6%; width: 35%; z-index: 8; user-select: none; --final-x: calc(6cqw - 51.5cqw); --final-y: calc(32cqh - 55cqh); }
-.item2-5-2 { position: absolute; top: 65%; left: 0%; width: 80%; z-index: 1; user-select: none; }
-.item2-6 { position: absolute; top: 60%; left: 60%; width: 35%; z-index: 10; user-select: none; --final-x: calc(60cqw - 51.5cqw); --final-y: calc(60cqh - 55cqh); }
-.item2-7 { position: absolute; top: 2%; left: 18%; width: 70%; z-index: 11; user-select: none; --final-x: calc(18cqw - 51.5cqw); --final-y: calc(2cqh - 55cqh); }
+.item2-2 { position: absolute; top: 47cqh; left: calc(51.5% - 30.24cqh); width: 28.52cqh; z-index: var(--s2-item2-z-index, 6); user-select: none; --final-x: -30.24cqh; --final-y: -8cqh; }
+.item2-3 { position: absolute; top: 33cqh; left: calc(51.5% - 3.69cqh); width: 33.93cqh; z-index: 7; user-select: none; --final-x: -3.69cqh; --final-y: -22cqh; }
+.item2-4 { position: absolute; top: 32cqh; left: calc(51.5% - 22.38cqh); width: 17.21cqh; z-index: 8; user-select: none; --final-x: -22.38cqh; --final-y: -23cqh; }
+.item2-5-2 { position: absolute; top: 65cqh; left: calc(50% - 24.59cqh); width: 39.34cqh; z-index: 1; user-select: none; }
+.item2-6 { position: absolute; top: 60cqh; left: calc(51.5% + 4.18cqh); width: 17.21cqh; z-index: 10; user-select: none; --final-x: 4.18cqh; --final-y: 5cqh; }
+.item2-7 { position: absolute; top: 2cqh; left: calc(51.5% - 16.48cqh); width: 34.43cqh; z-index: 11; user-select: none; --final-x: -16.48cqh; --final-y: -53cqh; }
 
 .slide.active .item2-2 { animation-delay: .15s; }
 .slide.active .item2-4 { animation-delay: .65s; }
@@ -311,7 +318,7 @@ html.is-tab-hidden .slide *::after {
 .slide.active .item2-7 { animation-delay: 2.15s; }
 
 /* ============================================================================
-   6. SLIDE 3 (PUZZLE & KAMERA POLAROID)
+   6. SLIDE 3 (PUZZLE & KAMERA POLAROID — MURNI SATUAN CQH)
    ============================================================================ */
 .slide.slide-scrollable {
   overflow: hidden;
@@ -321,7 +328,8 @@ html.is-tab-hidden .slide *::after {
 .slide.slide-scrollable.unlocked {
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior-y: contain;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 #slide3.s3-exit-to-s4 {
   opacity: 0;
@@ -329,7 +337,7 @@ html.is-tab-hidden .slide *::after {
   transition: opacity .45s ease-out, transform .45s ease-out, visibility .45s ease-out;
 }
 
-.slide3-container { position: relative; width: 100%; height: 1210px; }
+.slide3-container { position: relative; width: 100%; height: 165.30cqh; }
 .slide3-items-area, .group-atas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .group-atas { z-index: 15; pointer-events: none; }
 .group-atas * { pointer-events: auto; }
@@ -337,14 +345,14 @@ html.is-tab-hidden .slide *::after {
 .puzzle-board {
   position: absolute;
   top: 1%;
-  left: -2%;
-  width: 69%;
+  left: calc(50% - 25.57cqh);
+  width: 33.93cqh;
   z-index: 2;
   filter: drop-shadow(0 12px 24px rgba(173, 20, 87, .2));
 }
 .puzzle-piece {
   position: absolute;
-  width: 69cqw;
+  width: 33.93cqh;
   z-index: 20;
   cursor: grab;
   touch-action: none;
@@ -354,18 +362,18 @@ html.is-tab-hidden .slide *::after {
 }
 .puzzle-piece:active { cursor: grabbing; }
 .puzzle-piece.snapped { cursor: default; pointer-events: none; }
-.puzzle-piece img { display: block; width: 100%; border-radius: 8px; pointer-events: none; }
+.puzzle-piece img { display: block; width: 100%; border-radius: 1.09cqh; pointer-events: none; }
 
 .puzzle-instruction-hint {
   position: absolute;
   top: 20.5%;
-  left: 32.5%;
+  left: calc(50% - 8.61cqh);
   z-index: 5;
-  padding: 6px 16px;
-  border-radius: 15px;
+  padding: 0.82cqh 2.19cqh;
+  border-radius: 2.05cqh;
   background: rgba(255, 255, 255, .94);
   color: #ad1457;
-  font-size: 11px;
+  font-size: 1.50cqh;
   font-weight: 800;
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -381,43 +389,45 @@ html.is-tab-hidden .slide *::after {
 .completion-group {
   position: absolute;
   top: 22%;
-  left: 5%;
-  width: 90%;
+  left: 50%;
+  width: 44.26cqh;
+  max-width: 92%;
   z-index: 15;
   opacity: 0;
   visibility: hidden;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transform: translate3d(-50%, 0, 0);
   transition: opacity .8s ease, visibility .8s ease;
 }
 .puzzle-message-box {
   width: 100%;
-  padding: 18px;
-  border-radius: 22px;
+  padding: 2.46cqh;
+  border-radius: 3.01cqh;
   text-align: center;
   background: rgba(255, 255, 255, .96);
   border: 2px solid rgba(255, 182, 193, .6);
   box-shadow: 0 16px 40px rgba(173, 20, 87, .18), 0 4px 15px rgba(0, 0, 0, .08);
 }
-.puzzle-message-box h3 { margin: 0 0 10px; color: #ad1457; font-size: 17px; font-weight: 800; text-shadow: 0 1px 2px rgba(255, 182, 193, .4); }
-.puzzle-message-box p { min-height: 60px; color: #222; font-size: 12.5px; font-weight: 700; line-height: 1.6; text-align: justify; text-justify: inter-word; overflow-wrap: anywhere; }
+.puzzle-message-box h3 { margin: 0 0 1.37cqh; color: #ad1457; font-size: 2.32cqh; font-weight: 800; text-shadow: 0 1px 2px rgba(255, 182, 193, .4); }
+.puzzle-message-box p { min-height: 8.20cqh; color: #222; font-size: 1.71cqh; font-weight: 700; line-height: 1.6; text-align: justify; text-justify: inter-word; overflow-wrap: anywhere; }
 
-.scroll-hint-container { width: 100%; margin-top: 14px; text-align: center; opacity: 0; visibility: hidden; transition: opacity .6s ease; }
+.scroll-hint-container { width: 100%; margin-top: 1.91cqh; text-align: center; opacity: 0; visibility: hidden; transition: opacity .6s ease; }
 .scroll-hint-container.show { opacity: 1; visibility: visible; }
 .scroll-hint-badge {
   display: inline-block;
-  padding: 9px 24px;
-  border-radius: 25px;
+  padding: 1.23cqh 3.28cqh;
+  border-radius: 999px;
   border: 1px solid rgba(173, 20, 87, .3);
   background: rgba(255, 255, 255, .95);
   color: #ad1457;
-  font-size: 11.5px;
+  font-size: 1.57cqh;
   font-weight: 800;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   box-shadow: 0 6px 20px rgba(173, 20, 87, .2);
 }
-.scroll-arrows { margin-top: 8px; color: #ad1457; font-size: 22px; font-weight: bold; text-shadow: 0 2px 4px rgba(173, 20, 87, .3); }
+.scroll-arrows { margin-top: 1.09cqh; color: #ad1457; font-size: 3.01cqh; font-weight: bold; text-shadow: 0 2px 4px rgba(173, 20, 87, .3); }
 
 .group-bawah {
   position: absolute;
@@ -442,7 +452,7 @@ html.is-tab-hidden .slide *::after {
   left: var(--click-hint-left);
   z-index: 35;
   color: #ad1457;
-  font-size: 15px;
+  font-size: 2.05cqh;
   font-weight: 900;
   letter-spacing: 1px;
   pointer-events: none;
@@ -453,17 +463,17 @@ html.is-tab-hidden .slide *::after {
 .btn-next-slide3 {
   position: absolute;
   top: var(--s3-next-top, 87%);
-  left: var(--s3-next-left, 80%);
+  left: var(--s3-next-left, calc(50% + 14.75cqh));
   right: var(--s3-next-right, auto);
   bottom: var(--s3-next-bottom, auto);
   z-index: 25;
   display: none;
-  padding: 10px 22px;
+  padding: 1.37cqh 3.01cqh;
   border: 0;
-  border-radius: 25px;
+  border-radius: 999px;
   background: linear-gradient(135deg, #ff6b8b, #ad1457);
   color: #fff;
-  font-size: 12px;
+  font-size: 1.64cqh;
   font-weight: 800;
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -493,7 +503,7 @@ html.is-tab-hidden .slide *::after {
   width: 100%;
   height: 100%;
   border-radius: 2px;
-  border: 4px solid #fff;
+  border: 0.55cqh solid #fff;
   background: #111;
   overflow: hidden;
   box-shadow: 0 12px 28px rgba(0, 0, 0, .32);
@@ -575,16 +585,16 @@ html.is-tab-hidden .slide *::after {
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .12));
 }
 
-.item3-2 { position: absolute; top: 0%; left: 61%; width: 38%; z-index: 3; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .18)); }
-.item3-3, .item3-3-2 { position: absolute; top: 43%; width: 70%; z-index: 3; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .16)); }
-.item3-3 { left: -25%; }
-.item3-3-2 { left: 55%; }
-.item3-5 { position: absolute; top: 9%; left: 58%; width: 44%; z-index: 3; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .18)); }
+.item3-2 { position: absolute; top: 0%; left: calc(50% + 5.41cqh); width: 18.69cqh; z-index: 3; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .18)); }
+.item3-3, .item3-3-2 { position: absolute; top: 43%; width: 34.43cqh; z-index: 3; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .16)); }
+.item3-3 { left: calc(50% - 36.89cqh); }
+.item3-3-2 { left: calc(50% + 2.46cqh); }
+.item3-5 { position: absolute; top: 9%; left: calc(50% + 3.93cqh); width: 21.64cqh; z-index: 3; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .18)); }
 .item3-6 {
   position: absolute;
   top: 60%;
-  left: 58.5%;
-  width: 49%;
+  left: calc(50% + 4.18cqh);
+  width: 24.10cqh;
   z-index: 30;
   cursor: pointer;
   outline: none;
@@ -594,12 +604,12 @@ html.is-tab-hidden .slide *::after {
   filter: drop-shadow(0 16px 28px rgba(0, 0, 0, .24));
 }
 .item3-6:active { transform: translate3d(0, 0, 0) scale(.95); }
-.item3-7 { position: absolute; top: 61%; left: -6%; width: 80%; z-index: 3; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .2)); }
-.item3-8 { position: absolute; top: 86%; left: -3%; width: 45%; z-index: 3; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .18)); }
-.item3-9 { position: absolute; top: 89%; left: 60%; width: 45%; z-index: 3; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .16)); }
+.item3-7 { position: absolute; top: 61%; left: calc(50% - 27.54cqh); width: 39.34cqh; z-index: 3; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .2)); }
+.item3-8 { position: absolute; top: 86%; left: calc(50% - 26.07cqh); width: 22.13cqh; z-index: 3; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .18)); }
+.item3-9 { position: absolute; top: 89%; left: calc(50% + 4.92cqh); width: 22.13cqh; z-index: 3; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .16)); }
 
 /* ============================================================================
-   7. SLIDE 4 (SONG FOR YOU & PEMUTAR MUSIK)
+   7. SLIDE 4 (SONG FOR YOU & PEMUTAR MUSIK — MURNI SATUAN CQH)
    ============================================================================ */
 #slide4 {
   background:
@@ -682,7 +692,7 @@ html.is-tab-hidden .slide *::after {
 
 .song-title-container {
   position: absolute;
-  top: 2%;
+  top: 2cqh;
   left: 50%;
   width: 100%;
   z-index: 50;
@@ -695,43 +705,43 @@ html.is-tab-hidden .slide *::after {
 }
 .song-title {
   font-family: 'Times New Roman', Times, serif, Georgia;
-  font-size: 42px;
+  font-size: 5.74cqh;
   font-weight: bold;
   line-height: 1;
-  letter-spacing: 8px;
+  letter-spacing: 1.09cqh;
   color: #ad1457;
   text-shadow: 0 0 12px rgba(255, 255, 255, .72), 0 3px 8px rgba(173, 20, 87, .26);
 }
 .song-subtitle {
-  margin-top: 6px;
+  margin-top: 0.82cqh;
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 15px;
+  font-size: 2.05cqh;
   font-weight: 800;
-  letter-spacing: 6px;
+  letter-spacing: 0.82cqh;
   text-transform: uppercase;
   color: #ad1457;
   text-shadow: 0 0 10px rgba(255, 255, 255, .75), 0 2px 6px rgba(173, 20, 87, .22);
 }
 .btn-next-slide4 {
-  top: var(--next4-top, 82%);
-  right: var(--next4-right, 15%);
+  top: var(--next4-top, 91cqh);
+  right: var(--next4-right, calc(50% - 17.21cqh));
   bottom: var(--next4-bottom, auto);
   left: var(--next4-left, auto);
   z-index: 60;
-  padding: 9px 18px;
-  font-size: 12px;
+  padding: 1.23cqh 2.46cqh;
+  font-size: 1.64cqh;
   box-shadow: 0 6px 16px rgba(173, 20, 87, .34);
   transition: opacity .65s ease-out, transform .65s ease-out, visibility .65s ease-out;
 }
 #slide4.active .btn-next-slide4.show:active { transform: translate3d(0, 0, 0) scale(.95); }
 
-.item4-1-wrapper { position: absolute; top: 50%; left: 4%; width: 80%; z-index: 3; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item4-1-wrapper { position: absolute; top: 50cqh; left: calc(50% - 22.62cqh); width: 39.34cqh; z-index: 3; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .item4-1, .item4-2, .item4-3, .item4-6 { display: block; width: 100%; user-select: none; pointer-events: none; }
 .note-reason-box {
   position: absolute;
   inset: 35% 10% 18% 12%;
   display: block;
-  padding: 2px 4px;
+  padding: 0.27cqh 0.55cqh;
   overflow-y: auto;
   text-align: justify;
   pointer-events: auto;
@@ -740,7 +750,7 @@ html.is-tab-hidden .slide *::after {
   width: 100%;
   margin: 0;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 11.7px;
+  font-size: 1.60cqh;
   font-weight: 700;
   line-height: 1.55;
   color: #5c1630;
@@ -749,7 +759,7 @@ html.is-tab-hidden .slide *::after {
   word-break: break-word;
 }
 
-.item4-2-wrapper { position: absolute; top: 9%; left: 12%; width: 80%; z-index: 4; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item4-2-wrapper { position: absolute; top: 9cqh; left: calc(50% - 18.69cqh); width: 39.34cqh; z-index: 4; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .item4-2 { position: relative; }
 .music-player-box {
   position: absolute;
@@ -760,14 +770,14 @@ html.is-tab-hidden .slide *::after {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 3px 6px;
+  gap: 0.82cqh;
+  padding: 0.41cqh 0.82cqh;
 }
-.music-progress-row { width: 100%; display: flex; align-items: center; gap: 7px; }
+.music-progress-row { width: 100%; display: flex; align-items: center; gap: 0.96cqh; }
 .music-progress-track {
   position: relative;
   flex: 1;
-  height: 5px;
+  height: 0.68cqh;
   display: flex;
   align-items: center;
   border-radius: 999px;
@@ -793,9 +803,9 @@ html.is-tab-hidden .slide *::after {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
+  width: 1.37cqh;
+  height: 1.37cqh;
+  margin-left: -0.685cqh;
   border-radius: 50%;
   border: 2px solid #fff;
   background: #ad1457;
@@ -806,9 +816,9 @@ html.is-tab-hidden .slide *::after {
   -webkit-backface-visibility: hidden;
 }
 .music-time {
-  min-width: 26px;
+  min-width: 3.55cqh;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 10px;
+  font-size: 1.37cqh;
   font-weight: 700;
   letter-spacing: .4px;
   font-variant-numeric: tabular-nums;
@@ -820,8 +830,8 @@ html.is-tab-hidden .slide *::after {
   position: relative;
   top: var(--play-btn-top, 0px);
   left: var(--play-btn-left, 0px);
-  width: var(--play-btn-size, 28px);
-  height: var(--play-btn-size, 28px);
+  width: var(--play-btn-size, 3.83cqh);
+  height: var(--play-btn-size, 3.83cqh);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -835,15 +845,15 @@ html.is-tab-hidden .slide *::after {
   transition: transform .15s ease;
 }
 .btn-music-play:active { transform: translate3d(0, 0, 0) scale(.92); }
-.btn-music-play svg { width: 13px; height: 13px; fill: currentColor; }
+.btn-music-play svg { width: 1.78cqh; height: 1.78cqh; fill: currentColor; }
 
-.item4-3-wrapper { position: absolute; top: 17.5%; left: 4%; width: 50%; z-index: 2; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item4-3-wrapper { position: absolute; top: 17.5cqh; left: calc(50% - 22.62cqh); width: 24.59cqh; z-index: 2; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .item4-3 { transform-origin: center center; backface-visibility: hidden; -webkit-backface-visibility: hidden; animation: spinVinyl 8s linear infinite paused; }
 #slide4.active .item4-3.spinning { will-change: transform; animation-play-state: running; }
-.item4-4 { position: absolute; top: 74%; left: 53%; width: 38%; z-index: 3; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.item5 { position: absolute; top: 82%; left: 0%; width: 35%; z-index: 3; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item4-4 { position: absolute; top: 74cqh; left: calc(50% + 1.48cqh); width: 18.69cqh; z-index: 3; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item5 { position: absolute; top: 82cqh; left: calc(50% - 24.59cqh); width: 17.21cqh; z-index: 3; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
-.item4-6-wrapper { position: absolute; top: 36%; left: 20%; width: 63%; z-index: 3; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item4-6-wrapper { position: absolute; top: 36cqh; left: calc(50% - 14.75cqh); width: 30.98cqh; z-index: 3; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .cloud-song-info {
   position: absolute;
   top: 25%;
@@ -861,7 +871,7 @@ html.is-tab-hidden .slide *::after {
 .cloud-song-title {
   max-width: 100%;
   font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  font-size: 14.82px;
+  font-size: 2.02cqh;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: .4px;
@@ -872,9 +882,9 @@ html.is-tab-hidden .slide *::after {
 }
 .cloud-song-artist {
   max-width: 100%;
-  margin-top: 3px;
+  margin-top: 0.41cqh;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 11.31px;
+  font-size: 1.55cqh;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: .3px;
@@ -884,12 +894,12 @@ html.is-tab-hidden .slide *::after {
   text-overflow: ellipsis;
 }
 
-.item4-7, .item4-7-2 { position: absolute; left: 12%; width: 150%; z-index: 5; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.item4-7 { top: 0%; }
-.item4-7-2 { top: 65%; }
+.item4-7, .item4-7-2 { position: absolute; left: calc(50% - 18.69cqh); width: 73.77cqh; z-index: 5; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item4-7 { top: 0cqh; }
+.item4-7-2 { top: 65cqh; }
 
 /* ============================================================================
-   8. SLIDE 5 (A LITTLE NOTE FOR YOU)
+   8. SLIDE 5 (A LITTLE NOTE FOR YOU — MURNI SATUAN CQH)
    ============================================================================ */
 #slide5 {
   background:
@@ -933,9 +943,10 @@ html.is-tab-hidden .slide *::after {
 
 .slide5-header {
   position: absolute;
-  top: 2.6%;
+  top: 2.6cqh;
   left: 50%;
-  width: 90%;
+  width: 44.26cqh;
+  max-width: 92%;
   z-index: 12;
   text-align: center;
   pointer-events: none;
@@ -946,14 +957,14 @@ html.is-tab-hidden .slide *::after {
 }
 .slide5-badge {
   display: inline-block;
-  margin-bottom: 4px;
-  padding: 3px 12px;
+  margin-bottom: 0.55cqh;
+  padding: 0.41cqh 1.64cqh;
   border-radius: 999px;
   border: 1px solid rgba(194, 24, 91, .28);
   background: rgba(255, 255, 255, .92);
   color: #c2185b;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 10px;
+  font-size: 1.37cqh;
   font-weight: 700;
   letter-spacing: 1.6px;
   text-transform: uppercase;
@@ -962,7 +973,7 @@ html.is-tab-hidden .slide *::after {
 .slide5-title {
   margin: 0;
   font-family: 'Fredoka', 'Quicksand', Arial, sans-serif;
-  font-size: 22.62px;
+  font-size: 3.09cqh;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: 1.4px;
@@ -970,7 +981,7 @@ html.is-tab-hidden .slide *::after {
   text-shadow: 0 2px 0 rgba(255, 255, 255, .94), 0 4px 12px rgba(173, 20, 87, .18);
 }
 
-.item5-2-wrapper { position: absolute; top: 10.5%; left: -26%; width: 145%; aspect-ratio: 1 / 1.08; z-index: 2; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item5-2-wrapper { position: absolute; top: 10.5cqh; left: calc(50% - 37.38cqh); width: 71.31cqh; aspect-ratio: 1 / 1.08; z-index: 2; opacity: 0; user-select: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .item5-2 {
   position: relative;
   display: block;
@@ -992,17 +1003,17 @@ html.is-tab-hidden .slide *::after {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 5px 10px 8px;
+  padding: 0.68cqh 1.37cqh 1.09cqh;
   overflow: hidden;
   pointer-events: auto;
 }
 .slide5-page-indicator {
   flex-shrink: 0;
   width: 100%;
-  margin-bottom: 6px;
-  padding-bottom: 3px;
+  margin-bottom: 0.82cqh;
+  padding-bottom: 0.41cqh;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 11px;
+  font-size: 1.50cqh;
   font-weight: 700;
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -1016,7 +1027,7 @@ html.is-tab-hidden .slide *::after {
   margin: 0;
   overflow: visible;
   font-family: 'Quicksand', 'Fredoka', Arial, Helvetica, sans-serif;
-  font-size: 12.675px;
+  font-size: 1.73cqh;
   font-weight: 700;
   line-height: 1.62;
   color: #4a1228;
@@ -1026,9 +1037,9 @@ html.is-tab-hidden .slide *::after {
 }
 .item5-1 {
   position: absolute;
-  top: 75%;
-  left: 64%;
-  width: 58%;
+  top: 75cqh;
+  left: calc(50% + 6.89cqh);
+  width: 28.52cqh;
   z-index: 8;
   opacity: 0;
   user-select: none;
@@ -1043,15 +1054,16 @@ html.is-tab-hidden .slide *::after {
   --s5-nav-ty: var(--s5-nav-offset-y, 0px);
   position: absolute;
   top: var(--s5-nav-top, auto);
-  left: var(--s5-nav-left, 5%);
-  right: var(--s5-nav-right, 32%);
-  bottom: var(--s5-nav-bottom, 22px);
+  left: var(--s5-nav-left, calc(50% - 20.66cqh));
+  right: var(--s5-nav-right, auto);
+  width: var(--s5-nav-width, 25.57cqh);
+  bottom: var(--s5-nav-bottom, 5.46cqh);
   z-index: 25;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s5-nav-gap, 14px);
+  gap: var(--s5-nav-gap, 1.91cqh);
   opacity: 0;
   pointer-events: none;
   backface-visibility: hidden;
@@ -1065,7 +1077,7 @@ html.is-tab-hidden .slide *::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 0.82cqh;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
   font-weight: 700;
   color: #fff;
@@ -1089,8 +1101,8 @@ html.is-tab-hidden .slide *::after {
 #slide5 .slide5-nav-svg {
   display: block;
   flex-shrink: 0;
-  width: var(--s5-arrow-icon-size, 18px);
-  height: var(--s5-arrow-icon-size, 18px);
+  width: var(--s5-arrow-icon-size, 2.46cqh);
+  height: var(--s5-arrow-icon-size, 2.46cqh);
   fill: none;
   stroke: currentColor;
   stroke-width: var(--s5-arrow-stroke, 2.35);
@@ -1101,29 +1113,29 @@ html.is-tab-hidden .slide *::after {
 #slide5 #btnSlide5PrevPage:hover .slide5-nav-svg { transform: translate3d(-1.5px, 0, 0); }
 #slide5 #btnSlide5RightAction.slide5-arrow-btn:hover .slide5-nav-svg { transform: translate3d(1.5px, 0, 0); }
 #slide5 .slide5-arrow-btn {
-  width: var(--s5-arrow-size, 42px);
-  height: var(--s5-arrow-size, 42px);
-  min-width: var(--s5-arrow-size, 42px);
-  min-height: var(--s5-arrow-size, 42px);
+  width: var(--s5-arrow-size, 5.74cqh);
+  height: var(--s5-arrow-size, 5.74cqh);
+  min-width: var(--s5-arrow-size, 5.74cqh);
+  min-height: var(--s5-arrow-size, 5.74cqh);
   padding: 0;
   border-radius: 50%;
   line-height: 1;
 }
 #slide5 .slide5-arrow-btn.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(0, 0, 0) scale(.86); }
 #slide5 .slide5-primary-btn {
-  padding: var(--s5-next-pad-y, 10px) var(--s5-next-pad-x, 18px);
+  padding: var(--s5-next-pad-y, 1.37cqh) var(--s5-next-pad-x, 2.46cqh);
   border-radius: 999px;
-  font-size: var(--s5-next-font-size, 11.5px);
+  font-size: var(--s5-next-font-size, 1.91cqh);
   font-weight: 800;
   letter-spacing: 1.2px;
   text-transform: uppercase;
   white-space: nowrap;
 }
-#slide5 .slide5-primary-btn .slide5-nav-svg { width: var(--s5-next-icon-size, 15px); height: var(--s5-next-icon-size, 15px); }
+#slide5 .slide5-primary-btn .slide5-nav-svg { width: var(--s5-next-icon-size, 1.37cqh); height: var(--s5-next-icon-size, 1.37cqh); }
 #slide5 .slide5-primary-btn:hover .slide5-nav-svg { transform: translate3d(2px, 0, 0); }
 
 /* ============================================================================
-   9. SLIDE 6 (MINI GAME TANGKAP BUNGA KE KERANJANG)
+   9. SLIDE 6 (MINI GAME TANGKAP BUNGA — MURNI SATUAN CQH)
    ============================================================================ */
 #slide6 {
   overflow: hidden;
@@ -1135,15 +1147,15 @@ html.is-tab-hidden .slide *::after {
 }
 .s6-hud {
   position: absolute;
-  top: 16px;
+  top: 2.19cqh;
   left: 50%;
-  width: 92%;
-  max-width: 358px;
+  width: 45.25cqh;
+  max-width: 92%;
   z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 1.09cqh;
   transform: translate3d(-50%, 0, 0);
   pointer-events: none;
   contain: layout style;
@@ -1153,8 +1165,8 @@ html.is-tab-hidden .slide *::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 9px 16px;
+  gap: 1.37cqh;
+  padding: 1.23cqh 2.19cqh;
   border-radius: 999px;
   background: rgba(255, 255, 255, .92);
   border: 1.5px solid rgba(255, 143, 171, .55);
@@ -1163,22 +1175,22 @@ html.is-tab-hidden .slide *::after {
 .s6-hud-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.82cqh;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 13px;
+  font-size: 1.78cqh;
   font-weight: 700;
   color: #ad1457;
   letter-spacing: .3px;
 }
-.s6-lives-icons { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; line-height: 1; }
+.s6-lives-icons { display: inline-flex; align-items: center; gap: 0.27cqh; font-size: 1.91cqh; line-height: 1; }
 .s6-heart-lost { opacity: .24; }
 .s6-guide-pill {
-  padding: 4px 14px;
+  padding: 0.55cqh 1.91cqh;
   border-radius: 999px;
   background: rgba(255, 255, 255, .9);
   border: 1px solid rgba(194, 24, 91, .2);
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 11px;
+  font-size: 1.50cqh;
   font-weight: 700;
   letter-spacing: .6px;
   color: #c2185b;
@@ -1192,7 +1204,7 @@ html.is-tab-hidden .slide *::after {
   position: absolute;
   top: 0;
   left: 0;
-  width: var(--s6-flower-size, 32cqw);
+  width: var(--s6-flower-size, 15.74cqh);
   height: auto;
   pointer-events: none;
   backface-visibility: hidden;
@@ -1203,9 +1215,9 @@ html.is-tab-hidden .slide *::after {
 .s6-basket-group {
   position: absolute;
   left: 0;
-  bottom: var(--s6-basket-bottom, 22px);
-  width: var(--s6-basket-width, 46%);
-  max-width: var(--s6-basket-max-width, 210px);
+  bottom: var(--s6-basket-bottom, 3.01cqh);
+  width: var(--s6-basket-width, 22.62cqh);
+  max-width: var(--s6-basket-max-width, 28.69cqh);
   aspect-ratio: 1 / 0.92;
   z-index: 20;
   cursor: grab;
@@ -1219,11 +1231,11 @@ html.is-tab-hidden .slide *::after {
 
 .item6-1, .item6-2, .item6-3, .item6-9 { position: absolute; user-select: none; pointer-events: none; }
 .item6-1 {
-  top: var(--s6-item1-top, 50%);
+  top: var(--s6-item1-top, 50cqh);
   left: var(--s6-item1-left, 50%);
   right: var(--s6-item1-right, auto);
   bottom: var(--s6-item1-bottom, auto);
-  width: var(--s6-item1-width, 100%);
+  width: var(--s6-item1-width, 49.18cqh);
   height: var(--s6-item1-height, auto);
   max-width: var(--s6-item1-max-width, none);
   z-index: var(--s6-item1-z-index, 1);
@@ -1281,7 +1293,7 @@ html.is-tab-hidden .slide *::after {
 .s6-caught-item {
   position: absolute;
   bottom: 0;
-  width: var(--s6-caught-item-width, var(--s6-flower-size, 32cqw));
+  width: var(--s6-caught-item-width, var(--s6-flower-size, 15.74cqh));
   height: auto;
   transform-origin: bottom center;
   opacity: 0;
@@ -1302,7 +1314,7 @@ html.is-tab-hidden .slide *::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 2.73cqh;
   background: rgba(255, 224, 233, .72);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -1315,25 +1327,25 @@ html.is-tab-hidden .slide *::after {
 }
 .s6-overlay-modal.show { opacity: 1; visibility: visible; pointer-events: auto; }
 .s6-modal-card {
-  width: 100%;
-  max-width: 310px;
-  padding: 26px 24px;
+  width: 42.35cqh;
+  max-width: 90%;
+  padding: 3.55cqh 3.28cqh;
   text-align: center;
-  border-radius: 26px;
+  border-radius: 3.55cqh;
   background: rgba(255, 255, 255, .96);
   border: 2px solid rgba(255, 165, 188, .65);
   box-shadow: 0 18px 40px rgba(173, 20, 87, .22);
 }
-.s6-modal-title { margin: 0 0 8px; font-family: 'Fredoka', 'Quicksand', Arial, sans-serif; font-size: 21px; font-weight: 700; color: #ad1457; }
-.s6-modal-desc { margin: 0 0 18px; font-family: 'Quicksand', Arial, Helvetica, sans-serif; font-size: 13.5px; font-weight: 700; line-height: 1.55; color: #5c1630; }
+.s6-modal-title { margin: 0 0 1.09cqh; font-family: 'Fredoka', 'Quicksand', Arial, sans-serif; font-size: 2.87cqh; font-weight: 700; color: #ad1457; }
+.s6-modal-desc { margin: 0 0 2.46cqh; font-family: 'Quicksand', Arial, Helvetica, sans-serif; font-size: 1.84cqh; font-weight: 700; line-height: 1.55; color: #5c1630; }
 .s6-retry-btn {
-  padding: 11px 28px;
+  padding: 1.50cqh 3.83cqh;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(135deg, #ff6b8b 0%, #ad1457 100%);
   color: #fff;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 13.5px;
+  font-size: 1.84cqh;
   font-weight: 700;
   letter-spacing: 1.1px;
   text-transform: uppercase;
@@ -1344,7 +1356,7 @@ html.is-tab-hidden .slide *::after {
 .s6-retry-btn:active { transform: translate3d(0, 0, 0) scale(.94); }
 
 /* ============================================================================
-   10. SLIDE 7 (BUKET BUNGA UTAMA — SKALA BESAR, MEGAH & PROPORSIONAL)
+   10. SLIDE 7 (BUKET BUNGA UTAMA — MURNI SATUAN CQH)
    ============================================================================ */
 #slide7 {
   overflow: hidden;
@@ -1354,9 +1366,10 @@ html.is-tab-hidden .slide *::after {
 }
 .s7-header {
   position: absolute;
-  top: 20px;
+  top: 2.73cqh;
   left: 50%;
-  width: 90%;
+  width: 44.26cqh;
+  max-width: 92%;
   z-index: 20;
   text-align: center;
   pointer-events: none;
@@ -1364,14 +1377,14 @@ html.is-tab-hidden .slide *::after {
 }
 .s7-badge {
   display: inline-block;
-  margin-bottom: 5px;
-  padding: 4px 14px;
+  margin-bottom: 0.68cqh;
+  padding: 0.55cqh 1.91cqh;
   border-radius: 999px;
   border: 1px solid rgba(194, 24, 91, .28);
   background: rgba(255, 255, 255, .94);
   color: #c2185b;
   font-family: 'Quicksand', Arial, Helvetica, sans-serif;
-  font-size: 10.5px;
+  font-size: 1.43cqh;
   font-weight: 700;
   letter-spacing: 1.6px;
   text-transform: uppercase;
@@ -1380,7 +1393,7 @@ html.is-tab-hidden .slide *::after {
 .s7-title {
   margin: 0;
   font-family: 'Fredoka', 'Quicksand', Arial, sans-serif;
-  font-size: 23.4px;
+  font-size: 3.20cqh;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: 1.2px;
@@ -1426,10 +1439,10 @@ html.is-tab-hidden .slide *::after {
 
 .s7-bouquet-stage {
   position: absolute;
-  top: var(--s7-bouquet-top, 48.5%);
+  top: var(--s7-bouquet-top, 48.5cqh);
   left: var(--s7-bouquet-left, 50%);
-  width: var(--s7-bouquet-width, 92%);
-  max-width: var(--s7-bouquet-max-width, 410px);
+  width: var(--s7-bouquet-width, 45.25cqh);
+  max-width: var(--s7-bouquet-max-width, 56.01cqh);
   aspect-ratio: 1 / 1.18;
   z-index: 10;
   opacity: 0;
@@ -1479,14 +1492,14 @@ html.is-tab-hidden .slide *::after {
 
 .s7-caption-card {
   position: absolute;
-  bottom: 22px;
+  bottom: 3.01cqh;
   left: 50%;
-  width: 88%;
-  max-width: 343px;
+  width: 43.28cqh;
+  max-width: 90%;
   z-index: 20;
-  padding: 14px 20px;
+  padding: 1.91cqh 2.73cqh;
   text-align: center;
-  border-radius: 22px;
+  border-radius: 3.01cqh;
   background: rgba(255, 255, 255, .94);
   border: 1.5px solid rgba(255, 165, 188, .6);
   box-shadow: 0 12px 28px rgba(173, 20, 87, .16);
@@ -1501,7 +1514,7 @@ html.is-tab-hidden .slide *::after {
   margin: 0;
   font-family: 'Playfair Display', Georgia, serif;
   font-style: italic;
-  font-size: 14.04px;
+  font-size: 1.92cqh;
   font-weight: 600;
   line-height: 1.5;
   color: #ad1457;
@@ -1552,60 +1565,61 @@ html.is-tab-hidden .slide *::after {
    12. RESPONSIVE CONTAINER QUERIES & ACCESSIBILITY
    ============================================================================ */
 @container stage (max-width: 480px) {
-  .slide1-instruction { font-size: 12px; letter-spacing: 1.4px; padding: 9px 16px; }
-  .puzzle-message-box { padding: 18px; }
-  .puzzle-message-box p { font-size: 12.5px; }
+  .slide1-instruction { font-size: 1.64cqh; letter-spacing: 1.4px; padding: 1.23cqh 2.19cqh; }
+  .puzzle-message-box { padding: 2.46cqh; }
+  .puzzle-message-box p { font-size: 1.71cqh; }
   .btn-next-slide3 {
     top: var(--s3-next-top-mobile, var(--s3-next-top, 87%));
-    left: var(--s3-next-left-mobile, var(--s3-next-left, 80%));
+    left: var(--s3-next-left-mobile, var(--s3-next-left, calc(50% + 14.75cqh)));
     right: var(--s3-next-right-mobile, var(--s3-next-right, auto));
     bottom: var(--s3-next-bottom-mobile, var(--s3-next-bottom, auto));
     transform: var(--s3-next-transform-mobile, var(--s3-next-transform, translate3d(-50%, 0, 0)));
   }
-  .btn-next-slide4 { padding: 9px 18px; font-size: 12px; }
-  .slide5-message-overlay { padding: 5px 10px 8px; }
+  .btn-next-slide4 { padding: 1.23cqh 2.46cqh; font-size: 1.64cqh; }
+  .slide5-message-overlay { padding: 0.68cqh 1.37cqh 1.09cqh; }
 
   #slide5 .slide5-nav-bar {
     --s5-nav-tx: var(--s5-nav-offset-x-mobile, var(--s5-nav-offset-x, 0px));
     --s5-nav-ty: var(--s5-nav-offset-y-mobile, var(--s5-nav-offset-y, 0px));
     top: var(--s5-nav-top-mobile, var(--s5-nav-top, auto));
-    left: var(--s5-nav-left-mobile, var(--s5-nav-left, 5%));
-    right: var(--s5-nav-right-mobile, var(--s5-nav-right, 32%));
-    bottom: var(--s5-nav-bottom-mobile, var(--s5-nav-bottom, 22px));
-    gap: var(--s5-nav-gap-mobile, var(--s5-nav-gap, 14px));
+    left: var(--s5-nav-left-mobile, var(--s5-nav-left, calc(50% - 20.66cqh)));
+    right: var(--s5-nav-right-mobile, var(--s5-nav-right, auto));
+    width: var(--s5-nav-width-mobile, var(--s5-nav-width, 25.57cqh));
+    bottom: var(--s5-nav-bottom-mobile, var(--s5-nav-bottom, 5.46cqh));
+    gap: var(--s5-nav-gap-mobile, var(--s5-nav-gap, 1.91cqh));
     transform: translate3d(var(--s5-nav-tx), var(--s5-nav-ty), 0);
   }
   #slide5 .slide5-arrow-btn {
-    width: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 42px));
-    height: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 42px));
-    min-width: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 42px));
-    min-height: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 42px));
+    width: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 5.74cqh));
+    height: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 5.74cqh));
+    min-width: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 5.74cqh));
+    min-height: var(--s5-arrow-size-mobile, var(--s5-arrow-size, 5.74cqh));
   }
   #slide5 .slide5-nav-svg {
-    width: var(--s5-arrow-icon-size-mobile, var(--s5-arrow-icon-size, 18px));
-    height: var(--s5-arrow-icon-size-mobile, var(--s5-arrow-icon-size, 18px));
+    width: var(--s5-arrow-icon-size-mobile, var(--s5-arrow-icon-size, 2.46cqh));
+    height: var(--s5-arrow-icon-size-mobile, var(--s5-arrow-icon-size, 2.46cqh));
     stroke-width: var(--s5-arrow-stroke-mobile, var(--s5-arrow-stroke, 2.35));
   }
   #slide5 .slide5-primary-btn {
-    padding: var(--s5-next-pad-y-mobile, var(--s5-next-pad-y, 10px)) var(--s5-next-pad-x-mobile, var(--s5-next-pad-x, 18px));
-    font-size: var(--s5-next-font-size-mobile, var(--s5-next-font-size, 11.5px));
+    padding: var(--s5-next-pad-y-mobile, var(--s5-next-pad-y, 1.37cqh)) var(--s5-next-pad-x-mobile, var(--s5-next-pad-x, 2.46cqh));
+    font-size: var(--s5-next-font-size-mobile, var(--s5-next-font-size, 1.91cqh));
   }
   #slide5 .slide5-primary-btn .slide5-nav-svg {
-    width: var(--s5-next-icon-size-mobile, var(--s5-next-icon-size, 15px));
-    height: var(--s5-next-icon-size-mobile, var(--s5-next-icon-size, 15px));
+    width: var(--s5-next-icon-size-mobile, var(--s5-next-icon-size, 1.37cqh));
+    height: var(--s5-next-icon-size-mobile, var(--s5-next-icon-size, 1.37cqh));
   }
 
   .s6-basket-group {
-    bottom: var(--s6-basket-bottom-mobile, var(--s6-basket-bottom, 22px));
-    width: var(--s6-basket-width-mobile, var(--s6-basket-width, 46%));
-    max-width: var(--s6-basket-max-width-mobile, var(--s6-basket-max-width, 210px));
+    bottom: var(--s6-basket-bottom-mobile, var(--s6-basket-bottom, 3.01cqh));
+    width: var(--s6-basket-width-mobile, var(--s6-basket-width, 22.62cqh));
+    max-width: var(--s6-basket-max-width-mobile, var(--s6-basket-max-width, 28.69cqh));
   }
   .item6-1 {
-    top: var(--s6-item1-top-mobile, var(--s6-item1-top, 50%));
+    top: var(--s6-item1-top-mobile, var(--s6-item1-top, 50cqh));
     left: var(--s6-item1-left-mobile, var(--s6-item1-left, 50%));
     right: var(--s6-item1-right-mobile, var(--s6-item1-right, auto));
     bottom: var(--s6-item1-bottom-mobile, var(--s6-item1-bottom, auto));
-    width: var(--s6-item1-width-mobile, var(--s6-item1-width, 100%));
+    width: var(--s6-item1-width-mobile, var(--s6-item1-width, 49.18cqh));
     height: var(--s6-item1-height-mobile, var(--s6-item1-height, auto));
     max-width: var(--s6-item1-max-width-mobile, var(--s6-item1-max-width, none));
     z-index: var(--s6-item1-z-index-mobile, var(--s6-item1-z-index, 1));
@@ -1650,10 +1664,10 @@ html.is-tab-hidden .slide *::after {
   }
 
   .s7-bouquet-stage {
-    top: var(--s7-bouquet-top-mobile, var(--s7-bouquet-top, 48.5%));
+    top: var(--s7-bouquet-top-mobile, var(--s7-bouquet-top, 48.5cqh));
     left: var(--s7-bouquet-left-mobile, var(--s7-bouquet-left, 50%));
-    width: var(--s7-bouquet-width-mobile, var(--s7-bouquet-width, 92%));
-    max-width: var(--s7-bouquet-max-width-mobile, var(--s7-bouquet-max-width, 410px));
+    width: var(--s7-bouquet-width-mobile, var(--s7-bouquet-width, 45.25cqh));
+    max-width: var(--s7-bouquet-max-width-mobile, var(--s7-bouquet-max-width, 56.01cqh));
     transform: translate3d(-50%, calc(-50% + 36px), 0) scale(calc(var(--s7-bouquet-scale-mobile, var(--s7-bouquet-scale, 1.28)) * 0.78));
   }
   #slide7.active .s7-bouquet-stage {
@@ -1669,7 +1683,7 @@ html.is-tab-hidden .slide *::after {
 }
 
 @media (max-width: 480px) {
-  .loading-card { padding: clamp(20px, 6.6vw, 26px) clamp(22px, 7.6vw, 30px); }
+  .loading-card { padding: clamp(20px, 3.6svh, 26px) clamp(22px, 4.2svh, 30px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1721,7 +1735,7 @@ html.is-tab-hidden .slide *::after {
 </defs></svg>
 
 <!-- ==========================================================================
-     MAIN STAGE (100% FULL VIEWPORT EDGE-TO-EDGE PROPORTIONAL AREA SCALING)
+     MAIN STAGE (100% FULL-BLEED HEIGHT-DRIVEN PROPORTIONAL SCALING)
      ========================================================================== -->
 <div class="viewport-stage" id="viewportStage">
   <div class="stage-scale-box" id="stageScaleBox">
@@ -1751,7 +1765,7 @@ html.is-tab-hidden .slide *::after {
         <div class="slide3-container">
           <div class="slide3-items-area" id="puzzlePiecesContainer">
             <div class="group-atas">
-              <div id="puzzle-board" class="puzzle-board"><img src="slide3_item1.webp" decoding="async" style="width:100%;opacity:.5;border-radius:10px;pointer-events:none" alt="Panduan gambar puzzle"></div>
+              <div id="puzzle-board" class="puzzle-board"><img src="slide3_item1.webp" decoding="async" style="width:100%;opacity:.5;border-radius:1.37cqh;pointer-events:none" alt="Panduan gambar puzzle"></div>
               <div id="puzzleInstructionHint" class="puzzle-instruction-hint">Susun Puzzlenya</div>
               <div class="puzzle-piece" style="clip-path:url(#puzzle-p1)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 1" draggable="false"></div>
               <div class="puzzle-piece" style="clip-path:url(#puzzle-p2)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 2" draggable="false"></div>
@@ -1922,7 +1936,7 @@ html.is-tab-hidden .slide *::after {
 
 <script>
 // ============================================================================
-// 0. FULL-BLEED PROPORTIONAL AREA SCALING (INFINIX HOT 40 PRO: 360 x 732)
+// 0. HEIGHT-DRIVEN FULL-BLEED PROPORTIONAL SCALING (CHROME 360 x 732)
 // ============================================================================
 const DESIGN_BASE_W = 360;
 const DESIGN_BASE_H = 732;
@@ -1935,29 +1949,28 @@ function applyProportionalStageScale() {
   const vv = window.visualViewport;
   const stageEl = document.getElementById('viewportStage');
   const scaleBoxEl = document.getElementById('stageScaleBox');
-  const rawWidth = vv && vv.width > 0
-    ? vv.width
-    : (stageEl?.clientWidth || document.documentElement.clientWidth || window.innerWidth || DESIGN_BASE_W);
-  const rawHeight = vv && vv.height > 0
-    ? vv.height
-    : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
+  const boxRect = scaleBoxEl?.getBoundingClientRect();
 
-  // Skala proporsional berdasarkan perbandingan luas viewport terhadap patokan Infinix Hot 40 Pro (360 x 732)
-  const scale = Math.sqrt((rawWidth * rawHeight) / (DESIGN_BASE_W * DESIGN_BASE_H));
+  const rawWidth = (boxRect && boxRect.width > 0)
+    ? boxRect.width
+    : (vv && vv.width > 0 ? vv.width : (stageEl?.clientWidth || document.documentElement.clientWidth || window.innerWidth || DESIGN_BASE_W));
+  const rawHeight = (boxRect && boxRect.height > 0)
+    ? boxRect.height
+    : (vv && vv.height > 0 ? vv.height : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H));
+
+  // Skala utama mengikuti tinggi bersih jendela Chrome (semakin tinggi = semakin besar, semakin pendek = semakin kecil)
+  const heightScale = rawHeight / DESIGN_BASE_H;
+  const widthGuardScale = (rawWidth / DESIGN_BASE_W) * 1.12;
+  const scale = Math.min(heightScale, widthGuardScale);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
 
-  // Sesuaikan ukuran logis kanvas agar memenuhi 100% layar penuh tanpa celah atas, bawah, kiri, maupun kanan
+  // Kanvas logis tetap 100% full-bleed mengikuti rasio jendela Chrome tanpa celah pinggir
   BASE_W = Math.max(1, rawWidth / stageScale);
   BASE_H = Math.max(1, rawHeight / stageScale);
 
   document.documentElement.style.setProperty('--base-w', `${BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${BASE_H}px`);
   document.documentElement.style.setProperty('--stage-scale', String(stageScale));
-
-  if (scaleBoxEl) {
-    scaleBoxEl.style.width = `${rawWidth}px`;
-    scaleBoxEl.style.height = `${rawHeight}px`;
-  }
 
   const container = document.getElementById('sliderContainer');
   if (container) {
@@ -1984,7 +1997,7 @@ function scheduleStageScaleUpdate() {
 applyProportionalStageScale();
 
 // ============================================================================
-// 1. KONFIGURASI VARIABEL CSS & UTILITAS INTI
+// 1. KONFIGURASI VARIABEL CSS & UTILITAS INTI (SATUAN PROPORTIONAL CQH)
 // ============================================================================
 const START_SLIDE = 0;
 
@@ -1996,7 +2009,7 @@ const giftAndSlide2ZIndexRawConfig = {
 
 const slide3NextBtnRawConfig = {
   '--s3-next-top': '87%',
-  '--s3-next-left': '80%',
+  '--s3-next-left': 'calc(50% + 14.75cqh)',
   '--s3-next-right': 'auto',
   '--s3-next-bottom': 'auto',
   '--s3-next-transform': 'translate3d(-50%, 0, 0)',
@@ -2009,16 +2022,16 @@ const slide3NextBtnRawConfig = {
 
 const musicPlayerConfig = {
   '--play-btn-top': '0px',
-  '--play-btn-left': '-10px',
-  '--play-btn-size': '28px',
+  '--play-btn-left': '-1.37cqh',
+  '--play-btn-size': '3.83cqh',
   '--player-top': '65%',
   '--player-left': '27%',
   '--player-width': '50%'
 };
 
 const slide4NextBtnConfig = {
-  '--next4-top': '91%',
-  '--next4-right': '15%',
+  '--next4-top': '91cqh',
+  '--next4-right': 'calc(50% - 17.21cqh)',
   '--next4-bottom': 'auto',
   '--next4-left': 'auto'
 };
@@ -2026,7 +2039,7 @@ const slide4NextBtnConfig = {
 const polaroidConfig = {
   '--grid-top': '3%',
   '--grid-left': '12%',
-  '--polaroid-width': '40%',
+  '--polaroid-width': '19.67cqh',
   '--gap-v': '-6%',
   '--gap-h': '-10%',
   '--photo-width': '56%',
@@ -2034,10 +2047,10 @@ const polaroidConfig = {
   '--photo-left': '22.5%',
   '--photo-radius': '2px',
   '--print-top': '70%',
-  '--print-left': '70%',
-  '--print-width': '22%',
+  '--print-left': 'calc(50% + 9.84cqh)',
+  '--print-width': '10.82cqh',
   '--click-hint-top': '71%',
-  '--click-hint-left': '83%'
+  '--click-hint-left': 'calc(50% + 16.23cqh)'
 };
 
 const slide5TextConfig = {
@@ -2048,23 +2061,25 @@ const slide5TextConfig = {
 };
 
 const slide5NavRawConfig = {
-  '--s5-nav-left': '8%',
-  '--s5-nav-right': '40%',
+  '--s5-nav-left': 'calc(50% - 20.66cqh)',
+  '--s5-nav-right': 'auto',
+  '--s5-nav-width': '25.57cqh',
   '--s5-nav-top': 'auto',
-  '--s5-nav-bottom': '40px',
+  '--s5-nav-bottom': '5.46cqh',
   '--s5-nav-offset-x': '0px',
   '--s5-nav-offset-y': '0px',
-  '--s5-nav-gap': '14px',
-  '--s5-arrow-size': '42px',
-  '--s5-arrow-icon-size': '18px',
+  '--s5-nav-gap': '1.91cqh',
+  '--s5-arrow-size': '5.74cqh',
+  '--s5-arrow-icon-size': '2.46cqh',
   '--s5-arrow-stroke': '2.35',
-  '--s5-next-pad-y': '10px',
-  '--s5-next-pad-x': '18px',
-  '--s5-next-font-size': '14px',
-  '--s5-next-icon-size': '10px',
+  '--s5-next-pad-y': '1.37cqh',
+  '--s5-next-pad-x': '2.46cqh',
+  '--s5-next-font-size': '1.91cqh',
+  '--s5-next-icon-size': '1.37cqh',
   '--s5-nav-top-mobile': '',
   '--s5-nav-left-mobile': '',
   '--s5-nav-right-mobile': '',
+  '--s5-nav-width-mobile': '',
   '--s5-nav-bottom-mobile': '',
   '--s5-nav-offset-x-mobile': '',
   '--s5-nav-offset-y-mobile': '',
@@ -2079,9 +2094,9 @@ const slide5NavRawConfig = {
 };
 
 const slide6RawConfig = {
-  '--s6-basket-bottom': '22px',
-  '--s6-basket-width': '46%',
-  '--s6-basket-max-width': '210px',
+  '--s6-basket-bottom': '3.01cqh',
+  '--s6-basket-width': '22.62cqh',
+  '--s6-basket-max-width': '28.69cqh',
   '--s6-basket-bottom-mobile': '',
   '--s6-basket-width-mobile': '',
   '--s6-basket-max-width-mobile': '',
@@ -2089,13 +2104,13 @@ const slide6RawConfig = {
   '--s6-caught-left': '14%',
   '--s6-caught-width': '72%',
   '--s6-caught-height': '56%',
-  '--s6-caught-item-width': '32cqw',
-  '--s6-flower-size': '32cqw',
-  '--s6-item1-top': '50%',
+  '--s6-caught-item-width': '15.74cqh',
+  '--s6-flower-size': '15.74cqh',
+  '--s6-item1-top': '50cqh',
   '--s6-item1-left': '50%',
   '--s6-item1-right': 'auto',
   '--s6-item1-bottom': 'auto',
-  '--s6-item1-width': '100%',
+  '--s6-item1-width': '49.18cqh',
   '--s6-item1-height': 'auto',
   '--s6-item1-max-width': 'none',
   '--s6-item1-offset-x': '0px',
@@ -2198,10 +2213,10 @@ const slide6RawConfig = {
 };
 
 const slide7RawConfig = {
-  '--s7-bouquet-top': '48.5%',
+  '--s7-bouquet-top': '48.5cqh',
   '--s7-bouquet-left': '50%',
-  '--s7-bouquet-width': '92%',
-  '--s7-bouquet-max-width': '410px',
+  '--s7-bouquet-width': '45.25cqh',
+  '--s7-bouquet-max-width': '56.01cqh',
   '--s7-bouquet-scale': '1.28',
   '--s7-bouquet-top-mobile': '',
   '--s7-bouquet-left-mobile': '',
@@ -2498,10 +2513,10 @@ function initSlide3() {
   const board = $('puzzle-board');
   const area = $('puzzlePiecesContainer');
   const basePos = [
-    { top: '22%', left: '5%', trans: 'rotate(-3deg)' },
-    { top: '22%', left: '26%', trans: 'rotate(4deg)' },
-    { top: '34%', left: '5%', trans: 'rotate(2deg)' },
-    { top: '34%', left: '26%', trans: 'rotate(-2deg)' }
+    { top: '22%', left: 'calc(50% - 22.13cqh)', trans: 'rotate(-3deg)' },
+    { top: '22%', left: 'calc(50% - 11.80cqh)', trans: 'rotate(4deg)' },
+    { top: '34%', left: 'calc(50% - 22.13cqh)', trans: 'rotate(2deg)' },
+    { top: '34%', left: 'calc(50% - 11.80cqh)', trans: 'rotate(-2deg)' }
   ].sort(() => Math.random() - 0.5);
 
   pieces.forEach((pc, i) => {
@@ -2540,7 +2555,7 @@ function initSlide3() {
         snapRadius = Math.max(36, boardW * 0.16);
 
         const areaW = area.offsetWidth || BASE_W;
-        const areaH = area.offsetHeight || 1210;
+        const areaH = area.offsetHeight || (BASE_H * 1.653);
 
         minDx = baseDx + (-startLeftLogical - pieceW * 0.25);
         maxDx = baseDx + (areaW - (startLeftLogical + pieceW) + pieceW * 0.25);
@@ -2566,7 +2581,7 @@ function initSlide3() {
         baseDy = curDy;
 
         if (Math.hypot((startLeftLogical + deltaX) - boardLeftLogical, (startTopLogical + deltaY) - boardTopLogical) < snapRadius) {
-          Object.assign(pc.style, { left: '-2%', top: '1%', transform: 'none', zIndex: '2' });
+          Object.assign(pc.style, { left: 'calc(50% - 25.57cqh)', top: '1%', transform: 'none', zIndex: '2' });
           pc.classList.add('snapped');
 
           if ($$('.puzzle-piece.snapped').length === 4) {
@@ -3295,15 +3310,17 @@ function updateSlide6Metrics() {
 
   const viewW = BASE_W;
   const viewH = BASE_H;
-  const basketW = basketEl.offsetWidth || Math.min(viewW * 0.46, 210);
+  const basketW = basketEl.offsetWidth || (viewH * 0.2262);
   const basketH = basketEl.offsetHeight || Math.round(basketW * 0.92);
-  const basketTop = basketEl.offsetTop || (viewH - basketH - 22);
+  const basketTop = basketEl.offsetTop || (viewH - basketH - viewH * 0.0301);
   const maxX = Math.max(0, viewW - basketW);
   const rawFlowerVar = getComputedStyle(slideEl).getPropertyValue('--s6-flower-size').trim();
   const parsedVal = parseFloat(rawFlowerVar);
-  let flowerSize = BASE_W * 0.32;
+  let flowerSize = BASE_H * 0.1574;
   if (Number.isFinite(parsedVal) && parsedVal > 0) {
-    flowerSize = rawFlowerVar.endsWith('cqw') ? (BASE_W * parsedVal) / 100 : parsedVal;
+    if (rawFlowerVar.endsWith('cqh')) flowerSize = (BASE_H * parsedVal) / 100;
+    else if (rawFlowerVar.endsWith('cqw')) flowerSize = (BASE_W * parsedVal) / 100;
+    else flowerSize = parsedVal;
   }
 
   Object.assign(s6Metrics, { viewW, viewH, basketW, basketH, basketTop, maxX, flowerSize });
@@ -3586,7 +3603,7 @@ function enterSlide7() {
 }
 
 // ============================================================================
-// 9. TRANSISI HAMPARAN BUNGA PENUH LAYAR (DIMENSI LOGIS BASE_W x BASE_H)
+// 9. TRANSISI HAMPARAN BUNGA PENUH LAYAR (PROPORSIONAL TERHADAP TINGGI KANVAS)
 // ============================================================================
 const SEMBURAN_SOURCES = ['semburan1.webp', 'semburan2.webp', 'semburan3.webp', 'semburan4.webp'];
 const SEMBURAN_MAX_DIM = 160;
@@ -3739,7 +3756,8 @@ function playFlowerBlanketTransition(onMidpoint) {
   const stageH = BASE_H;
   const centerX = stageW * 0.5;
   const centerY = stageH * 0.5;
-  const baseFlowerSize = Math.max(stageW * 0.34, stageH * 0.20);
+  // Ukuran bunga hamparan proporsional terhadap tinggi kanvas (stageH)
+  const baseFlowerSize = stageH * 0.22;
   const maxDist = Math.hypot(stageW * 0.58, stageH * 0.56) || 1;
 
   const placements = flowerPoolItems.map((poolItem) => {
