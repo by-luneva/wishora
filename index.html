@@ -894,7 +894,7 @@ html.is-tab-hidden .slide *::after {
   text-overflow: ellipsis;
 }
 
-.item4-7, .item4-7-2 { position: absolute; left: calc(50% - 18.69cqh); width: 73.77cqh; z-index: 5; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.item4-7, .item4-7-2 { position: absolute; left: auto; right: calc(50% - 55.08cqh); width: 73.77cqh; z-index: 5; opacity: 0; user-select: none; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .item4-7 { top: 0cqh; }
 .item4-7-2 { top: 65cqh; }
 
@@ -1944,6 +1944,7 @@ let BASE_W = DESIGN_BASE_W;
 let BASE_H = DESIGN_BASE_H;
 let stageScale = 1;
 let stageScaleRaf = null;
+let stageResizeObserver = null;
 
 function applyProportionalStageScale() {
   const vv = window.visualViewport;
@@ -2039,7 +2040,7 @@ const slide4NextBtnConfig = {
 const polaroidConfig = {
   '--grid-top': '3%',
   '--grid-left': '12%',
-  '--polaroid-width': '19.67cqh',
+  '--polaroid-width': '17.30cqh',
   '--gap-v': '-6%',
   '--gap-h': '-10%',
   '--photo-width': '56%',
@@ -3901,6 +3902,14 @@ function initApp() {
   on(window, 'orientationchange', scheduleStageScaleUpdate, { passive: true });
   if (window.visualViewport) {
     on(window.visualViewport, 'resize', scheduleStageScaleUpdate, { passive: true });
+  }
+  if (typeof ResizeObserver === 'function') {
+    stageResizeObserver?.disconnect();
+    stageResizeObserver = new ResizeObserver(scheduleStageScaleUpdate);
+    const stageBox = $('stageScaleBox');
+    const viewport = $('viewportStage');
+    if (viewport) stageResizeObserver.observe(viewport);
+    if (stageBox) stageResizeObserver.observe(stageBox);
   }
 
   on(document, 'visibilitychange', () => {
