@@ -44,7 +44,21 @@ button { font: inherit; }
   padding: 0;
   overflow: hidden;
   overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
+}
+.viewport-stage.is-short-screen {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.stage-scale-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .slider-container {
@@ -71,6 +85,7 @@ button { font: inherit; }
   inset: 0;
   width: 100%;
   height: 100%;
+  min-height: 780px;
   margin: 0;
   padding: 0;
   opacity: 0;
@@ -1711,196 +1726,198 @@ html.is-tab-hidden .slide *::after {
      MAIN STAGE (FULL 100% EDGE-TO-EDGE PROPORTIONAL VIEWPORT)
      ========================================================================== -->
 <div class="viewport-stage" id="viewportStage">
-  <div class="slider-container" id="sliderContainer">
-    <div id="cameraFlash" aria-hidden="true"></div>
-    <div class="gift-group" id="globalGiftBase"><img src="slide1_item2.webp" decoding="async" class="gift-base" alt="Kotak kado"></div>
+  <div class="stage-scale-box" id="stageScaleBox">
+    <div class="slider-container" id="sliderContainer">
+      <div id="cameraFlash" aria-hidden="true"></div>
+      <div class="gift-group" id="globalGiftBase"><img src="slide1_item2.webp" decoding="async" class="gift-base" alt="Kotak kado"></div>
 
-    <!-- SLIDE 1: TUTUP KADO INTERAKTIF -->
-    <div class="slide active" aria-label="Slide 1">
-      <img src="slide1_item1.webp" decoding="async" class="item1-1" id="draggableItem" alt="Tutup kado yang dapat digeser" draggable="false">
-      <div class="slide1-instruction">Geser ke atas tutup kado</div>
-    </div>
+      <!-- SLIDE 1: TUTUP KADO INTERAKTIF -->
+      <div class="slide active" aria-label="Slide 1">
+        <img src="slide1_item1.webp" decoding="async" class="item1-1" id="draggableItem" alt="Tutup kado yang dapat digeser" draggable="false">
+        <div class="slide1-instruction">Geser ke atas tutup kado</div>
+      </div>
 
-    <!-- SLIDE 2: DEKORASI KELUAR DARI KADO -->
-    <div class="slide" id="slide2" aria-label="Slide 2">
-      <img src="slide2_item2.webp" decoding="async" class="item2-2 item-base item-arc" alt="Dekorasi" draggable="false">
-      <img src="slide2_item4.webp" decoding="async" class="item2-4 item-base item-direct" alt="Dekorasi" draggable="false">
-      <img src="slide2_item3.webp" decoding="async" class="item2-3 item-base item-direct" alt="Dekorasi" draggable="false">
-      <img src="slide2_item5.webp" decoding="async" class="item2-5-2" alt="Dekorasi" draggable="false">
-      <img src="slide2_item6.webp" decoding="async" class="item2-6 item-base item-arc" alt="Dekorasi" draggable="false">
-      <img src="slide2_item7.webp" decoding="async" class="item2-7 item-base item-direct" alt="Judul Happy Birthday" draggable="false">
-      <button class="btn-next-slide" id="btnNextSlide2" type="button">NEXT &rarr;</button>
-    </div>
+      <!-- SLIDE 2: DEKORASI KELUAR DARI KADO -->
+      <div class="slide" id="slide2" aria-label="Slide 2">
+        <img src="slide2_item2.webp" decoding="async" class="item2-2 item-base item-arc" alt="Dekorasi" draggable="false">
+        <img src="slide2_item4.webp" decoding="async" class="item2-4 item-base item-direct" alt="Dekorasi" draggable="false">
+        <img src="slide2_item3.webp" decoding="async" class="item2-3 item-base item-direct" alt="Dekorasi" draggable="false">
+        <img src="slide2_item5.webp" decoding="async" class="item2-5-2" alt="Dekorasi" draggable="false">
+        <img src="slide2_item6.webp" decoding="async" class="item2-6 item-base item-arc" alt="Dekorasi" draggable="false">
+        <img src="slide2_item7.webp" decoding="async" class="item2-7 item-base item-direct" alt="Judul Happy Birthday" draggable="false">
+        <button class="btn-next-slide" id="btnNextSlide2" type="button">NEXT &rarr;</button>
+      </div>
 
-    <!-- SLIDE 3: PUZZLE & KAMERA POLAROID -->
-    <div class="slide slide-scrollable" id="slide3" aria-label="Slide 3">
-      <div class="slide3-container">
-        <div class="slide3-items-area" id="puzzlePiecesContainer">
-          <div class="group-atas">
-            <div id="puzzle-board" class="puzzle-board"><img src="slide3_item1.webp" decoding="async" style="width:100%;opacity:.5;border-radius:10px;pointer-events:none" alt="Panduan gambar puzzle"></div>
-            <div id="puzzleInstructionHint" class="puzzle-instruction-hint">Susun Puzzlenya</div>
-            <div class="puzzle-piece" style="clip-path:url(#puzzle-p1)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 1" draggable="false"></div>
-            <div class="puzzle-piece" style="clip-path:url(#puzzle-p2)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 2" draggable="false"></div>
-            <div class="puzzle-piece" style="clip-path:url(#puzzle-p3)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 3" draggable="false"></div>
-            <div class="puzzle-piece" style="clip-path:url(#puzzle-p4)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 4" draggable="false"></div>
-            <div id="completionGroup" class="completion-group">
-              <div class="puzzle-message-box"><h3>Berhasil Disusun</h3><p id="typedMessage"></p></div>
-              <div class="scroll-hint-container" id="scrollHintContainer">
-                <div class="scroll-hint-badge">Scroll Kebawah, Lalu Klik Kamera</div>
-                <div class="scroll-arrows"><span>&darr;</span><span>&darr;</span><span>&darr;</span></div>
+      <!-- SLIDE 3: PUZZLE & KAMERA POLAROID -->
+      <div class="slide slide-scrollable" id="slide3" aria-label="Slide 3">
+        <div class="slide3-container">
+          <div class="slide3-items-area" id="puzzlePiecesContainer">
+            <div class="group-atas">
+              <div id="puzzle-board" class="puzzle-board"><img src="slide3_item1.webp" decoding="async" style="width:100%;opacity:.5;border-radius:10px;pointer-events:none" alt="Panduan gambar puzzle"></div>
+              <div id="puzzleInstructionHint" class="puzzle-instruction-hint">Susun Puzzlenya</div>
+              <div class="puzzle-piece" style="clip-path:url(#puzzle-p1)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 1" draggable="false"></div>
+              <div class="puzzle-piece" style="clip-path:url(#puzzle-p2)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 2" draggable="false"></div>
+              <div class="puzzle-piece" style="clip-path:url(#puzzle-p3)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 3" draggable="false"></div>
+              <div class="puzzle-piece" style="clip-path:url(#puzzle-p4)"><img src="slide3_item1.webp" decoding="async" alt="Potongan puzzle 4" draggable="false"></div>
+              <div id="completionGroup" class="completion-group">
+                <div class="puzzle-message-box"><h3>Berhasil Disusun</h3><p id="typedMessage"></p></div>
+                <div class="scroll-hint-container" id="scrollHintContainer">
+                  <div class="scroll-hint-badge">Scroll Kebawah, Lalu Klik Kamera</div>
+                  <div class="scroll-arrows"><span>&darr;</span><span>&darr;</span><span>&darr;</span></div>
+                </div>
+              </div>
+              <img src="slide3_item2.webp" decoding="async" class="item3-2" alt="Bunga dekorasi" draggable="false">
+              <img src="slide3_item5.webp" decoding="async" class="item3-5" alt="Bunga dekorasi" draggable="false">
+            </div>
+            <div class="group-bawah" id="groupBawah">
+              <img src="slide3_item3.webp" decoding="async" class="item3-3" alt="Dekorasi tulisan" draggable="false">
+              <img src="slide3_item3.webp" decoding="async" class="item3-3-2" alt="Dekorasi tulisan" draggable="false">
+              <img src="slide3_item6.webp" decoding="async" class="item3-6" id="cameraTrigger" alt="Kamera — klik untuk mencetak foto" role="button" tabindex="0" draggable="false">
+              <div id="clickHintText" class="click-hint">KLIK &uarr;</div>
+              <div id="printingPhotoContainer"></div>
+              <img src="slide3_item8.webp" decoding="async" class="item3-8" alt="Dekorasi kamera pink" draggable="false">
+              <button id="btnNextSlide3" class="btn-next-slide3" type="button" onclick="nextSlide()">NEXT &rarr;</button>
+              <img src="slide3_item9.webp" decoding="async" class="item3-9" alt="Dekorasi tulisan" draggable="false">
+              <div class="item3-7">
+                <img src="slide3_item7.webp" decoding="async" style="width:100%;display:block" alt="Latar kartu foto" draggable="false">
+                <div class="polaroid-grid-container">
+                  <div class="polaroid-item"><img src="slide3_foto1.webp" decoding="async" class="polaroid-photo" alt="Foto 1"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
+                  <div class="polaroid-item"><img src="slide3_foto2.webp" decoding="async" class="polaroid-photo" alt="Foto 2"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
+                  <div class="polaroid-item"><img src="slide3_foto2.webp" decoding="async" class="polaroid-photo" alt="Foto 3"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
+                  <div class="polaroid-item"><img src="slide3_foto1.webp" decoding="async" class="polaroid-photo" alt="Foto 4"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
+                </div>
               </div>
             </div>
-            <img src="slide3_item2.webp" decoding="async" class="item3-2" alt="Bunga dekorasi" draggable="false">
-            <img src="slide3_item5.webp" decoding="async" class="item3-5" alt="Bunga dekorasi" draggable="false">
           </div>
-          <div class="group-bawah" id="groupBawah">
-            <img src="slide3_item3.webp" decoding="async" class="item3-3" alt="Dekorasi tulisan" draggable="false">
-            <img src="slide3_item3.webp" decoding="async" class="item3-3-2" alt="Dekorasi tulisan" draggable="false">
-            <img src="slide3_item6.webp" decoding="async" class="item3-6" id="cameraTrigger" alt="Kamera — klik untuk mencetak foto" role="button" tabindex="0" draggable="false">
-            <div id="clickHintText" class="click-hint">KLIK &uarr;</div>
-            <div id="printingPhotoContainer"></div>
-            <img src="slide3_item8.webp" decoding="async" class="item3-8" alt="Dekorasi kamera pink" draggable="false">
-            <button id="btnNextSlide3" class="btn-next-slide3" type="button" onclick="nextSlide()">NEXT &rarr;</button>
-            <img src="slide3_item9.webp" decoding="async" class="item3-9" alt="Dekorasi tulisan" draggable="false">
-            <div class="item3-7">
-              <img src="slide3_item7.webp" decoding="async" style="width:100%;display:block" alt="Latar kartu foto" draggable="false">
-              <div class="polaroid-grid-container">
-                <div class="polaroid-item"><img src="slide3_foto1.webp" decoding="async" class="polaroid-photo" alt="Foto 1"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
-                <div class="polaroid-item"><img src="slide3_foto2.webp" decoding="async" class="polaroid-photo" alt="Foto 2"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
-                <div class="polaroid-item"><img src="slide3_foto2.webp" decoding="async" class="polaroid-photo" alt="Foto 3"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
-                <div class="polaroid-item"><img src="slide3_foto1.webp" decoding="async" class="polaroid-photo" alt="Foto 4"><img src="slide3_item4.webp" decoding="async" class="polaroid-frame-img" alt="Bingkai foto" draggable="false"></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4: SONG FOR YOU & PEMUTAR MUSIK -->
+      <div class="slide" id="slide4" aria-label="Slide 4">
+        <div class="song-title-container"><div><div class="song-title">SONG</div><div class="song-subtitle">FOR YOU</div></div></div>
+        <button type="button" class="btn-next-slide btn-next-slide4" id="btnNextSlide4" onclick="nextSlide()">NEXT &rarr;</button>
+        <div class="item4-1-wrapper">
+          <img src="slide4_item1.webp" class="item4-1" decoding="async" alt="Dekorasi slide 4" draggable="false">
+          <div class="note-reason-box"><p class="note-reason-text" id="noteReasonText"></p></div>
+        </div>
+        <div class="item4-2-wrapper">
+          <img src="slide4_item2.webp" class="item4-2" decoding="async" alt="Dekorasi slide 4" draggable="false">
+          <div class="music-player-box" aria-label="Pemutar musik">
+            <div class="music-progress-row">
+              <div class="music-progress-track" id="musicProgressTrack" role="slider" aria-label="Garis durasi lagu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                <div class="music-progress-fill" id="musicProgressFill"></div>
+                <span class="music-progress-thumb" id="musicProgressThumb"></span>
               </div>
+              <span class="music-time" id="musicCurrentTime">0:00</span>
+            </div>
+            <div class="music-controls-row">
+              <button type="button" class="btn-music-play" id="btnMusicPlay" aria-label="Putar lagu">
+                <svg id="iconPlay" viewBox="0 0 14 14" aria-hidden="true"><polygon points="3.5,1.5 12.5,7 3.5,12.5"/></svg>
+                <svg id="iconPause" viewBox="0 0 14 14" style="display:none" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1"/><rect x="8.5" y="2" width="3" height="10" rx="1"/></svg>
+              </button>
             </div>
           </div>
         </div>
+        <div class="item4-3-wrapper"><img src="slide4_item3.webp" class="item4-3" decoding="async" alt="Dekorasi slide 4" draggable="false"></div>
+        <img src="slide4_item4.webp" class="item4-4" decoding="async" alt="Dekorasi slide 4" draggable="false">
+        <img src="slide4_item5.webp" class="item5" decoding="async" alt="Dekorasi slide 4" draggable="false">
+        <div class="item4-6-wrapper">
+          <img src="slide4_item6.webp" class="item4-6" decoding="async" alt="Dekorasi slide 4" draggable="false">
+          <div class="cloud-song-info" id="cloudSongInfo"><span class="cloud-song-title">About You</span><span class="cloud-song-artist">The 1975</span></div>
+        </div>
+        <img src="slide4_item7.webp" class="item4-7" id="item4_7_top" decoding="async" alt="Dekorasi bunga kanan atas slide 4" draggable="false">
+        <img src="slide4_item7.webp" class="item4-7-2" id="item4_7_bottom" decoding="async" alt="Dekorasi bunga kanan bawah slide 4" draggable="false">
       </div>
-    </div>
 
-    <!-- SLIDE 4: SONG FOR YOU & PEMUTAR MUSIK -->
-    <div class="slide" id="slide4" aria-label="Slide 4">
-      <div class="song-title-container"><div><div class="song-title">SONG</div><div class="song-subtitle">FOR YOU</div></div></div>
-      <button type="button" class="btn-next-slide btn-next-slide4" id="btnNextSlide4" onclick="nextSlide()">NEXT &rarr;</button>
-      <div class="item4-1-wrapper">
-        <img src="slide4_item1.webp" class="item4-1" decoding="async" alt="Dekorasi slide 4" draggable="false">
-        <div class="note-reason-box"><p class="note-reason-text" id="noteReasonText"></p></div>
-      </div>
-      <div class="item4-2-wrapper">
-        <img src="slide4_item2.webp" class="item4-2" decoding="async" alt="Dekorasi slide 4" draggable="false">
-        <div class="music-player-box" aria-label="Pemutar musik">
-          <div class="music-progress-row">
-            <div class="music-progress-track" id="musicProgressTrack" role="slider" aria-label="Garis durasi lagu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-              <div class="music-progress-fill" id="musicProgressFill"></div>
-              <span class="music-progress-thumb" id="musicProgressThumb"></span>
+      <!-- SLIDE 5: A LITTLE NOTE FOR YOU -->
+      <div class="slide" id="slide5" aria-label="Slide 5">
+        <div class="slide5-header"><span class="slide5-badge">Sweet Little Note</span><h2 class="slide5-title">A LITTLE NOTE FOR YOU</h2></div>
+        <div class="item5-2-wrapper" id="item5Wrapper">
+          <img src="slide5_item2.webp" decoding="async" class="item5-2" id="item5PaperImg" alt="Kotak pesan slide 5" draggable="false">
+          <div class="slide5-message-overlay" id="slide5Overlay">
+            <div class="slide5-page-indicator" id="slide5PageIndicator">Page 1 / 2</div>
+            <div class="slide5-text-body" id="slide5TextBody">
+              <p class="slide5-typed-text" id="slide5TypedText"></p>
             </div>
-            <span class="music-time" id="musicCurrentTime">0:00</span>
-          </div>
-          <div class="music-controls-row">
-            <button type="button" class="btn-music-play" id="btnMusicPlay" aria-label="Putar lagu">
-              <svg id="iconPlay" viewBox="0 0 14 14" aria-hidden="true"><polygon points="3.5,1.5 12.5,7 3.5,12.5"/></svg>
-              <svg id="iconPause" viewBox="0 0 14 14" style="display:none" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1"/><rect x="8.5" y="2" width="3" height="10" rx="1"/></svg>
-            </button>
           </div>
         </div>
+        <img src="slide5_item1.webp" decoding="async" class="item5-1" alt="Dekorasi slide 5" draggable="false">
+        <div class="slide5-nav-bar" aria-label="Navigasi halaman pesan slide 5">
+          <button type="button" class="slide5-nav-btn slide5-arrow-btn is-hidden" id="btnSlide5PrevPage" aria-label="Halaman pesan sebelumnya">
+            <svg class="slide5-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="M11 18l-6-6 6-6"></path></svg>
+          </button>
+          <button type="button" class="slide5-nav-btn slide5-arrow-btn" id="btnSlide5RightAction" aria-label="Halaman pesan berikutnya">
+            <svg class="slide5-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+          </button>
+        </div>
       </div>
-      <div class="item4-3-wrapper"><img src="slide4_item3.webp" class="item4-3" decoding="async" alt="Dekorasi slide 4" draggable="false"></div>
-      <img src="slide4_item4.webp" class="item4-4" decoding="async" alt="Dekorasi slide 4" draggable="false">
-      <img src="slide4_item5.webp" class="item5" decoding="async" alt="Dekorasi slide 4" draggable="false">
-      <div class="item4-6-wrapper">
-        <img src="slide4_item6.webp" class="item4-6" decoding="async" alt="Dekorasi slide 4" draggable="false">
-        <div class="cloud-song-info" id="cloudSongInfo"><span class="cloud-song-title">About You</span><span class="cloud-song-artist">The 1975</span></div>
-      </div>
-      <img src="slide4_item7.webp" class="item4-7" id="item4_7_top" decoding="async" alt="Dekorasi bunga kanan atas slide 4" draggable="false">
-      <img src="slide4_item7.webp" class="item4-7-2" id="item4_7_bottom" decoding="async" alt="Dekorasi bunga kanan bawah slide 4" draggable="false">
-    </div>
 
-    <!-- SLIDE 5: A LITTLE NOTE FOR YOU -->
-    <div class="slide" id="slide5" aria-label="Slide 5">
-      <div class="slide5-header"><span class="slide5-badge">Sweet Little Note</span><h2 class="slide5-title">A LITTLE NOTE FOR YOU</h2></div>
-      <div class="item5-2-wrapper" id="item5Wrapper">
-        <img src="slide5_item2.webp" decoding="async" class="item5-2" id="item5PaperImg" alt="Kotak pesan slide 5" draggable="false">
-        <div class="slide5-message-overlay" id="slide5Overlay">
-          <div class="slide5-page-indicator" id="slide5PageIndicator">Page 1 / 2</div>
-          <div class="slide5-text-body" id="slide5TextBody">
-            <p class="slide5-typed-text" id="slide5TypedText"></p>
+      <!-- SLIDE 6: MINI GAME TANGKAP BUNGA -->
+      <div class="slide" id="slide6" aria-label="Slide 6">
+        <div class="s6-hud" aria-label="Status permainan bunga">
+          <div class="s6-hud-bar">
+            <div class="s6-hud-pill" id="s6ScoreText">🌸 Bunga: 0 / 10</div>
+            <div class="s6-hud-pill" aria-label="Sisa nyawa">
+              <span>Nyawa:</span>
+              <span class="s6-lives-icons" id="s6LivesIcons"><span>❤️</span><span>❤️</span><span>❤️</span></span>
+            </div>
+          </div>
+          <div class="s6-guide-pill" id="s6GuideHint">Geser keranjang ke kanan &amp; kiri untuk menangkap bunga</div>
+        </div>
+
+        <div class="s6-falling-layer" id="s6FallingLayer" aria-hidden="true"></div>
+        <img src="slide6_item1.webp" decoding="async" class="item6-1" alt="Dekorasi slide 6" draggable="false">
+
+        <div class="s6-basket-group" id="s6BasketGroup" role="slider" aria-label="Keranjang bunga — geser kanan dan kiri">
+          <img src="slide6_item2.webp" decoding="async" class="item6-2" alt="Badan keranjang" draggable="false">
+          <div class="s6-caught-flowers" id="s6CaughtFlowers" aria-hidden="true"></div>
+          <img src="slide6_item3.webp" decoding="async" class="item6-3" alt="Bibir depan keranjang" draggable="false">
+          <img src="slide6_item9.webp" decoding="async" class="item6-9" alt="Hiasan keranjang" draggable="false">
+        </div>
+
+        <div class="s6-overlay-modal show" id="s6StartModal" role="dialog" aria-modal="true" aria-labelledby="s6StartTitle">
+          <div class="s6-modal-card">
+            <h3 class="s6-modal-title" id="s6StartTitle">Tangkap Bunganya!</h3>
+            <p class="s6-modal-desc">Geser keranjang ke kanan dan kiri untuk mengumpulkan 10 bunga buat dirangkai jadi buket spesial!</p>
+            <button type="button" class="s6-retry-btn" id="btnS6Start">START</button>
+          </div>
+        </div>
+
+        <div class="s6-overlay-modal" id="s6GameOverModal" role="dialog" aria-modal="true" aria-labelledby="s6GameOverTitle">
+          <div class="s6-modal-card">
+            <h3 class="s6-modal-title" id="s6GameOverTitle">Yah, Bunganya Terlewat!</h3>
+            <p class="s6-modal-desc" id="s6GameOverDesc">Nyawa kamu habis sebelum 10 bunga terkumpul. Yuk coba tangkap lagi!</p>
+            <button type="button" class="s6-retry-btn" id="btnS6Retry">Coba Lagi</button>
           </div>
         </div>
       </div>
-      <img src="slide5_item1.webp" decoding="async" class="item5-1" alt="Dekorasi slide 5" draggable="false">
-      <div class="slide5-nav-bar" aria-label="Navigasi halaman pesan slide 5">
-        <button type="button" class="slide5-nav-btn slide5-arrow-btn is-hidden" id="btnSlide5PrevPage" aria-label="Halaman pesan sebelumnya">
-          <svg class="slide5-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="M11 18l-6-6 6-6"></path></svg>
-        </button>
-        <button type="button" class="slide5-nav-btn slide5-arrow-btn" id="btnSlide5RightAction" aria-label="Halaman pesan berikutnya">
-          <svg class="slide5-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
-        </button>
-      </div>
-    </div>
 
-    <!-- SLIDE 6: MINI GAME TANGKAP BUNGA -->
-    <div class="slide" id="slide6" aria-label="Slide 6">
-      <div class="s6-hud" aria-label="Status permainan bunga">
-        <div class="s6-hud-bar">
-          <div class="s6-hud-pill" id="s6ScoreText">🌸 Bunga: 0 / 10</div>
-          <div class="s6-hud-pill" aria-label="Sisa nyawa">
-            <span>Nyawa:</span>
-            <span class="s6-lives-icons" id="s6LivesIcons"><span>❤️</span><span>❤️</span><span>❤️</span></span>
-          </div>
+      <!-- SLIDE 7: BUKET BUNGA UTAMA -->
+      <div class="slide" id="slide7" aria-label="Slide 7">
+        <div class="s7-header">
+          <span class="s7-badge">Special Bouquet</span>
+          <h2 class="s7-title">A BOUQUET FOR YOU</h2>
         </div>
-        <div class="s6-guide-pill" id="s6GuideHint">Geser keranjang ke kanan &amp; kiri untuk menangkap bunga</div>
-      </div>
 
-      <div class="s6-falling-layer" id="s6FallingLayer" aria-hidden="true"></div>
-      <img src="slide6_item1.webp" decoding="async" class="item6-1" alt="Dekorasi slide 6" draggable="false">
+        <div class="s7-bouquet-stage" id="s7BouquetStage">
+          <div class="s7-bouquet-glow" aria-hidden="true"></div>
+          <img src="slide7_item1.webp" decoding="async" class="item7-1" alt="Buket bunga" draggable="false">
+        </div>
 
-      <div class="s6-basket-group" id="s6BasketGroup" role="slider" aria-label="Keranjang bunga — geser kanan dan kiri">
-        <img src="slide6_item2.webp" decoding="async" class="item6-2" alt="Badan keranjang" draggable="false">
-        <div class="s6-caught-flowers" id="s6CaughtFlowers" aria-hidden="true"></div>
-        <img src="slide6_item3.webp" decoding="async" class="item6-3" alt="Bibir depan keranjang" draggable="false">
-        <img src="slide6_item9.webp" decoding="async" class="item6-9" alt="Hiasan keranjang" draggable="false">
-      </div>
-
-      <div class="s6-overlay-modal show" id="s6StartModal" role="dialog" aria-modal="true" aria-labelledby="s6StartTitle">
-        <div class="s6-modal-card">
-          <h3 class="s6-modal-title" id="s6StartTitle">Tangkap Bunganya!</h3>
-          <p class="s6-modal-desc">Geser keranjang ke kanan dan kiri untuk mengumpulkan 10 bunga buat dirangkai jadi buket spesial!</p>
-          <button type="button" class="s6-retry-btn" id="btnS6Start">START</button>
+        <div class="s7-caption-card">
+          <p class="s7-caption-text">“Sepuluh bunga terbaik yang kamu kumpulkan, dirangkai khusus buat hari spesial kamu.”</p>
         </div>
       </div>
 
-      <div class="s6-overlay-modal" id="s6GameOverModal" role="dialog" aria-modal="true" aria-labelledby="s6GameOverTitle">
-        <div class="s6-modal-card">
-          <h3 class="s6-modal-title" id="s6GameOverTitle">Yah, Bunganya Terlewat!</h3>
-          <p class="s6-modal-desc" id="s6GameOverDesc">Nyawa kamu habis sebelum 10 bunga terkumpul. Yuk coba tangkap lagi!</p>
-          <button type="button" class="s6-retry-btn" id="btnS6Retry">Coba Lagi</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- SLIDE 7: BUKET BUNGA UTAMA -->
-    <div class="slide" id="slide7" aria-label="Slide 7">
-      <div class="s7-header">
-        <span class="s7-badge">Special Bouquet</span>
-        <h2 class="s7-title">A BOUQUET FOR YOU</h2>
+      <!-- OVERLAY TRANSISI HAMPARAN BUNGA PENUH LAYAR (SLIDE 2->3 & 6->7) -->
+      <div class="flower-curtain-overlay" id="flowerCurtainOverlay" aria-hidden="true">
+        <div class="flower-curtain-layer" id="flowerCurtainLayer"></div>
       </div>
 
-      <div class="s7-bouquet-stage" id="s7BouquetStage">
-        <div class="s7-bouquet-glow" aria-hidden="true"></div>
-        <img src="slide7_item1.webp" decoding="async" class="item7-1" alt="Buket bunga" draggable="false">
+      <div class="gift-group is-hibernated" id="globalGiftTop" style="opacity:0;visibility:hidden">
+        <img src="slide1_item2.webp" decoding="async" class="gift-base" style="opacity:0;pointer-events:none" alt="">
+        <img src="slide2_item1.webp" decoding="async" class="gift-top" alt="Tutup kado" draggable="false">
       </div>
-
-      <div class="s7-caption-card">
-        <p class="s7-caption-text">“Sepuluh bunga terbaik yang kamu kumpulkan, dirangkai khusus buat hari spesial kamu.”</p>
-      </div>
-    </div>
-
-    <!-- OVERLAY TRANSISI HAMPARAN BUNGA PENUH LAYAR (SLIDE 2->3 & 6->7) -->
-    <div class="flower-curtain-overlay" id="flowerCurtainOverlay" aria-hidden="true">
-      <div class="flower-curtain-layer" id="flowerCurtainLayer"></div>
-    </div>
-
-    <div class="gift-group is-hibernated" id="globalGiftTop" style="opacity:0;visibility:hidden">
-      <img src="slide1_item2.webp" decoding="async" class="gift-base" style="opacity:0;pointer-events:none" alt="">
-      <img src="slide2_item1.webp" decoding="async" class="gift-top" alt="Tutup kado" draggable="false">
     </div>
   </div>
 </div>
@@ -1921,6 +1938,7 @@ let stageScaleRaf = null;
 function applyProportionalStageScale() {
   const vv = window.visualViewport;
   const stageEl = document.getElementById('viewportStage');
+  const scaleBoxEl = document.getElementById('stageScaleBox');
   const rawWidth = vv && vv.width > 0
     ? vv.width
     : (stageEl?.clientWidth || document.documentElement.clientWidth || window.innerWidth || DESIGN_BASE_W);
@@ -1928,12 +1946,17 @@ function applyProportionalStageScale() {
     ? vv.height
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
 
-  // Skala proporsional berbasis lebar viewport penuh (100% menempel tepi kiri-kanan tanpa celah pink)
+  // Skala proporsional berbasis lebar viewport penuh (100% menempel tepi kiri-kanan tanpa celah samping)
   const scale = rawWidth / DESIGN_BASE_W;
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
 
+  // Kunci tinggi logis minimal 780px agar rasio vertikal seluruh aset tetap konsisten pada layar pendek,
+  // dan ekspansi penuh 100% tinggi viewport pada layar tinggi agar latar belakang gradien tidak terpotong.
+  const logicalViewportH = Math.max(1, rawHeight / stageScale);
+  const isShortScreen = logicalViewportH < DESIGN_BASE_H - 0.5;
+
   BASE_W = DESIGN_BASE_W;
-  BASE_H = Math.max(1, rawHeight / stageScale);
+  BASE_H = Math.max(DESIGN_BASE_H, logicalViewportH);
 
   stageOffsetX = 0;
   stageOffsetY = 0;
@@ -1941,6 +1964,14 @@ function applyProportionalStageScale() {
   document.documentElement.style.setProperty('--base-w', `${BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${BASE_H}px`);
   document.documentElement.style.setProperty('--stage-scale', String(stageScale));
+
+  if (stageEl) {
+    stageEl.classList.toggle('is-short-screen', isShortScreen);
+  }
+  if (scaleBoxEl) {
+    scaleBoxEl.style.width = `${rawWidth}px`;
+    scaleBoxEl.style.height = `${Math.max(rawHeight, BASE_H * stageScale)}px`;
+  }
 
   const container = document.getElementById('sliderContainer');
   if (container) {
@@ -3803,8 +3834,12 @@ const slideActivators = [null, () => scheduleSlide2Next(true), resumeSlide3, ent
 function commitSlideChange(index, prev) {
   const s3 = $('slide3');
   const s4 = $('slide4');
+  const vp = $('viewportStage');
 
-  if (prev !== index) slideHibernators[prev]?.();
+  if (prev !== index) {
+    slideHibernators[prev]?.();
+    if (vp) vp.scrollTop = 0;
+  }
   resetS4Transition(s3);
   resetS5Entrance();
   if (index === 3) prepareS4Transition(prev, s3, s4);
