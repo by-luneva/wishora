@@ -10,12 +10,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================================
-   1. RESET & FULL-VIEWPORT PROPORTIONAL STAGE SCALING
+   1. RESET & FULL-VIEWPORT CONTAIN PROPORTIONAL STAGE SCALING
    ============================================================================ */
 :root {
   --base-w: 390px;
   --base-h: 780px;
-  --stage-scale: calc(100vw / 390);
+  --stage-scale: min(calc(100vw / 390), calc(100dvh / 780));
+  --stage-offset-x: 0px;
+  --stage-offset-y: 0px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -23,10 +25,11 @@ html, body {
   width: 100%;
   max-width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  overflow-x: hidden;
+  overscroll-behavior: none;
   font-family: Arial, Helvetica, sans-serif;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
   -webkit-tap-highlight-color: transparent;
@@ -40,22 +43,19 @@ button { font: inherit; }
   width: 100vw;
   max-width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: none;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
-}
-.viewport-stage.is-short-screen {
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
 }
 
 .stage-scale-box {
   position: relative;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -74,10 +74,10 @@ button { font: inherit; }
   container-type: size;
   container-name: stage;
   transform-origin: top left;
-  transform: translate3d(0, 0, 0) scale(var(--stage-scale, 1));
+  transform: translate3d(var(--stage-offset-x, 0px), var(--stage-offset-y, 0px), 0) scale(var(--stage-scale, 1));
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
+  background: transparent;
 }
 
 .slide {
@@ -121,6 +121,7 @@ html.is-tab-hidden .slide *::after {
   width: 100vw;
   max-width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   z-index: 99999;
@@ -1723,7 +1724,7 @@ html.is-tab-hidden .slide *::after {
 </defs></svg>
 
 <!-- ==========================================================================
-     MAIN STAGE (FULL 100% EDGE-TO-EDGE PROPORTIONAL VIEWPORT)
+     MAIN STAGE (FULL 100% CONTAIN FIT-TO-VIEWPORT WITHOUT MAIN SCROLL)
      ========================================================================== -->
 <div class="viewport-stage" id="viewportStage">
   <div class="stage-scale-box" id="stageScaleBox">
@@ -1924,7 +1925,7 @@ html.is-tab-hidden .slide *::after {
 
 <script>
 // ============================================================================
-// 0. FULL-WIDTH EDGE-TO-EDGE PROPORTIONAL STAGE SCALING (INFINIX HOT 40 PRO BASE)
+// 0. CONTAIN FIT-TO-VIEWPORT PROPORTIONAL STAGE SCALING (390 x 780 REFERENCE)
 // ============================================================================
 const DESIGN_BASE_W = 390;
 const DESIGN_BASE_H = 780;
@@ -1946,31 +1947,26 @@ function applyProportionalStageScale() {
     ? vv.height
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
 
-  // Skala proporsional berbasis lebar viewport penuh (100% menempel tepi kiri-kanan tanpa celah samping)
-  const scale = rawWidth / DESIGN_BASE_W;
+  // Contain scaling: seluruh kanvas acuan 390 x 780 selalu muat 100% di dalam tinggi & lebar layar
+  const scale = Math.min(rawWidth / DESIGN_BASE_W, rawHeight / DESIGN_BASE_H);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
 
-  // Kunci tinggi logis minimal 780px agar rasio vertikal seluruh aset tetap konsisten pada layar pendek,
-  // dan ekspansi penuh 100% tinggi viewport pada layar tinggi agar latar belakang gradien tidak terpotong.
-  const logicalViewportH = Math.max(1, rawHeight / stageScale);
-  const isShortScreen = logicalViewportH < DESIGN_BASE_H - 0.5;
-
   BASE_W = DESIGN_BASE_W;
-  BASE_H = Math.max(DESIGN_BASE_H, logicalViewportH);
+  BASE_H = DESIGN_BASE_H;
 
-  stageOffsetX = 0;
-  stageOffsetY = 0;
+  // Tengahkan kanvas 390 x 780 secara presisi di tengah layar
+  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) * 0.5;
+  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) * 0.5;
 
   document.documentElement.style.setProperty('--base-w', `${BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${BASE_H}px`);
   document.documentElement.style.setProperty('--stage-scale', String(stageScale));
+  document.documentElement.style.setProperty('--stage-offset-x', `${stageOffsetX}px`);
+  document.documentElement.style.setProperty('--stage-offset-y', `${stageOffsetY}px`);
 
-  if (stageEl) {
-    stageEl.classList.toggle('is-short-screen', isShortScreen);
-  }
   if (scaleBoxEl) {
     scaleBoxEl.style.width = `${rawWidth}px`;
-    scaleBoxEl.style.height = `${Math.max(rawHeight, BASE_H * stageScale)}px`;
+    scaleBoxEl.style.height = `${rawHeight}px`;
   }
 
   const container = document.getElementById('sliderContainer');
@@ -1978,7 +1974,9 @@ function applyProportionalStageScale() {
     container.style.width = `${BASE_W}px`;
     container.style.height = `${BASE_H}px`;
     container.style.setProperty('--stage-scale', String(stageScale));
-    container.style.transform = `translate3d(0, 0, 0) scale(${stageScale})`;
+    container.style.setProperty('--stage-offset-x', `${stageOffsetX}px`);
+    container.style.setProperty('--stage-offset-y', `${stageOffsetY}px`);
+    container.style.transform = `translate3d(${stageOffsetX}px, ${stageOffsetY}px, 0) scale(${stageScale})`;
   }
 }
 
