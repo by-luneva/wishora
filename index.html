@@ -10,14 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================================
-   1. RESET & FULL-VIEWPORT CONTAIN PROPORTIONAL STAGE SCALING
+   1. RESET & FULL-BLEED PROPORTIONAL SCALING (ACUAN INFINIX HOT 40 PRO: 390px)
    ============================================================================ */
 :root {
   --base-w: 390px;
   --base-h: 780px;
-  --stage-scale: min(calc(100vw / 390), calc(100dvh / 780));
-  --stage-offset-x: 0px;
-  --stage-offset-y: 0px;
+  --stage-scale: calc(100vw / 390);
+  --inner-v-scale: 1;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -74,7 +73,7 @@ button { font: inherit; }
   container-type: size;
   container-name: stage;
   transform-origin: top left;
-  transform: translate3d(var(--stage-offset-x, 0px), var(--stage-offset-y, 0px), 0) scale(var(--stage-scale, 1));
+  transform: scale(var(--stage-scale, 1));
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: transparent;
@@ -85,7 +84,6 @@ button { font: inherit; }
   inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 780px;
   margin: 0;
   padding: 0;
   opacity: 0;
@@ -95,6 +93,11 @@ button { font: inherit; }
   transition: opacity .5s ease-in-out, visibility .5s ease-in-out;
 }
 .slide.active { opacity: 1; visibility: visible; content-visibility: visible; }
+
+/* Kompensasi vertikal otomatis jika HP memiliki aspek rasio lebih pendek agar item tidak dempet */
+.slide:not(.slide-scrollable) > * {
+  zoom: var(--inner-v-scale, 1);
+}
 
 /* Isolasi & hibernasi total pada slide non-aktif serta saat tab browser diminimize */
 .slide:not(.active):not(.s3-exit-to-s4) {
@@ -332,7 +335,7 @@ html.is-tab-hidden .slide *::after {
   transition: opacity .45s ease-out, transform .45s ease-out, visibility .45s ease-out;
 }
 
-.slide3-container { position: relative; width: 100%; height: 155cqh; }
+.slide3-container { position: relative; width: 100%; height: 1210px; }
 .slide3-items-area, .group-atas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .group-atas { z-index: 15; pointer-events: none; }
 .group-atas * { pointer-events: auto; }
@@ -1724,7 +1727,7 @@ html.is-tab-hidden .slide *::after {
 </defs></svg>
 
 <!-- ==========================================================================
-     MAIN STAGE (FULL 100% CONTAIN FIT-TO-VIEWPORT WITHOUT MAIN SCROLL)
+     MAIN STAGE (100% FULL VIEWPORT EDGE-TO-EDGE PROPORTIONAL SCALING)
      ========================================================================== -->
 <div class="viewport-stage" id="viewportStage">
   <div class="stage-scale-box" id="stageScaleBox">
@@ -1925,15 +1928,14 @@ html.is-tab-hidden .slide *::after {
 
 <script>
 // ============================================================================
-// 0. CONTAIN FIT-TO-VIEWPORT PROPORTIONAL STAGE SCALING (390 x 780 REFERENCE)
+// 0. FULL-BLEED WIDTH-LOCKED PROPORTIONAL SCALING (ACUAN INFINIX HOT 40 PRO: 390px)
 // ============================================================================
 const DESIGN_BASE_W = 390;
 const DESIGN_BASE_H = 780;
 let BASE_W = DESIGN_BASE_W;
 let BASE_H = DESIGN_BASE_H;
 let stageScale = 1;
-let stageOffsetX = 0;
-let stageOffsetY = 0;
+let innerVScale = 1;
 let stageScaleRaf = null;
 
 function applyProportionalStageScale() {
@@ -1947,22 +1949,21 @@ function applyProportionalStageScale() {
     ? vv.height
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
 
-  // Contain scaling: seluruh kanvas acuan 390 x 780 selalu muat 100% di dalam tinggi & lebar layar
-  const scale = Math.min(rawWidth / DESIGN_BASE_W, rawHeight / DESIGN_BASE_H);
+  // Lebar logis dikunci ke 390px agar setiap item membesar/mengecil 100% proporsional terhadap Infinix Hot 40 Pro
+  // Tinggi logis mengikuti proporsi layar penuh sehingga tidak ada celah atas/bawah/kiri/kanan
+  const scale = rawWidth / DESIGN_BASE_W;
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
 
   BASE_W = DESIGN_BASE_W;
-  BASE_H = DESIGN_BASE_H;
+  BASE_H = Math.max(1, rawHeight / stageScale);
 
-  // Tengahkan kanvas 390 x 780 secara presisi di tengah layar
-  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) * 0.5;
-  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) * 0.5;
+  // Jaga jarak vertikal agar item tidak saling dempet pada layar dengan rasio lebih pendek (16:9)
+  innerVScale = BASE_H < DESIGN_BASE_H ? Math.max(0.82, BASE_H / DESIGN_BASE_H) : 1;
 
   document.documentElement.style.setProperty('--base-w', `${BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${BASE_H}px`);
   document.documentElement.style.setProperty('--stage-scale', String(stageScale));
-  document.documentElement.style.setProperty('--stage-offset-x', `${stageOffsetX}px`);
-  document.documentElement.style.setProperty('--stage-offset-y', `${stageOffsetY}px`);
+  document.documentElement.style.setProperty('--inner-v-scale', String(innerVScale));
 
   if (scaleBoxEl) {
     scaleBoxEl.style.width = `${rawWidth}px`;
@@ -1974,9 +1975,8 @@ function applyProportionalStageScale() {
     container.style.width = `${BASE_W}px`;
     container.style.height = `${BASE_H}px`;
     container.style.setProperty('--stage-scale', String(stageScale));
-    container.style.setProperty('--stage-offset-x', `${stageOffsetX}px`);
-    container.style.setProperty('--stage-offset-y', `${stageOffsetY}px`);
-    container.style.transform = `translate3d(${stageOffsetX}px, ${stageOffsetY}px, 0) scale(${stageScale})`;
+    container.style.setProperty('--inner-v-scale', String(innerVScale));
+    container.style.transform = `scale(${stageScale})`;
   }
 }
 
@@ -2342,7 +2342,8 @@ function initSlide1() {
   bindPointerDrag(lid, {
     onStart(_, p) {
       if (currentSlide !== 0) return false;
-      invScale = stageScale > 0 ? 1 / stageScale : 1;
+      const effScale = stageScale * innerVScale;
+      invScale = effScale > 0 ? 1 / effScale : 1;
       lid.style.willChange = 'transform, opacity';
       lid.style.transition = 'none';
       startScreenX = p.x;
@@ -2352,8 +2353,8 @@ function initSlide1() {
     },
     onMove(_, p) {
       if (currentSlide !== 0) return;
-      const halfW = BASE_W * 0.45;
-      const halfH = BASE_H * 0.45;
+      const halfW = (BASE_W / innerVScale) * 0.45;
+      const halfH = (BASE_H / innerVScale) * 0.45;
       const dx = (p.x - startScreenX) * invScale;
       const dy = (p.y - startScreenY) * invScale;
       cx = Math.max(-halfW, Math.min(halfW, baseX + dx));
@@ -2363,7 +2364,7 @@ function initSlide1() {
     onEnd() {
       if (currentSlide !== 0) return;
       clearTimeout(s1LidTimer);
-      const threshold = Math.max(45, BASE_H * 0.085);
+      const threshold = Math.max(45, (BASE_H / innerVScale) * 0.085);
       if (Math.hypot(cx, cy) > threshold) {
         startBirthdayAudio?.();
         lid.style.transition = 'transform .4s ease, opacity .4s ease';
@@ -2552,7 +2553,7 @@ function initSlide3() {
         snapRadius = Math.max(36, boardW * 0.16);
 
         const areaW = area.offsetWidth || BASE_W;
-        const areaH = area.offsetHeight || (BASE_H * 1.55);
+        const areaH = area.offsetHeight || 1210;
 
         minDx = baseDx + (-startLeftLogical - pieceW * 0.25);
         maxDx = baseDx + (areaW - (startLeftLogical + pieceW) + pieceW * 0.25);
@@ -2910,7 +2911,8 @@ function initSlide4() {
 
   const seekByClientX = (clientX) => {
     if (trackScreenWidth <= 0) return;
-    const invScale = stageScale > 0 ? 1 / stageScale : 1;
+    const effScale = stageScale * innerVScale;
+    const invScale = effScale > 0 ? 1 / effScale : 1;
     const localPointerX = (clientX - trackScreenLeft) * invScale;
     const logicalW = cachedTrackLogicalWidth || (trackScreenWidth * invScale);
     if (logicalW <= 0) return;
@@ -3305,17 +3307,17 @@ function updateSlide6Metrics() {
   const basketEl = s6Els.basket || $('s6BasketGroup');
   if (!slideEl || !basketEl) return;
 
-  const viewW = BASE_W;
-  const viewH = BASE_H;
+  const viewW = BASE_W / innerVScale;
+  const viewH = BASE_H / innerVScale;
   const basketW = basketEl.offsetWidth || Math.min(viewW * 0.46, 210);
   const basketH = basketEl.offsetHeight || Math.round(basketW * 0.92);
   const basketTop = basketEl.offsetTop || (viewH - basketH - 22);
   const maxX = Math.max(0, viewW - basketW);
   const rawFlowerVar = getComputedStyle(slideEl).getPropertyValue('--s6-flower-size').trim();
   const parsedVal = parseFloat(rawFlowerVar);
-  let flowerSize = viewW * 0.32;
+  let flowerSize = BASE_W * 0.32;
   if (Number.isFinite(parsedVal) && parsedVal > 0) {
-    flowerSize = rawFlowerVar.endsWith('cqw') ? (viewW * parsedVal) / 100 : parsedVal;
+    flowerSize = rawFlowerVar.endsWith('cqw') ? (BASE_W * parsedVal) / 100 : parsedVal;
   }
 
   Object.assign(s6Metrics, { viewW, viewH, basketW, basketH, basketTop, maxX, flowerSize });
@@ -3540,7 +3542,8 @@ function initSlide6() {
   bindPointerDrag(basketEl, {
     onStart(_, p) {
       if (currentSlide !== 5 || !s6GameRunning) return false;
-      invScale = stageScale > 0 ? 1 / stageScale : 1;
+      const effScale = stageScale * innerVScale;
+      invScale = effScale > 0 ? 1 / effScale : 1;
       dragStartScreenX = p.x;
       basketStartLogicalX = s6BasketX;
       if (!guideHidden) {
