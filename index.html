@@ -15,16 +15,18 @@
 :root {
   --base-w: 390px;
   --base-h: 780px;
-  --stage-scale: 1;
+  --stage-scale: calc(100vw / 390);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
   width: 100%;
+  max-width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
+  overflow-x: hidden;
   font-family: Arial, Helvetica, sans-serif;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
   -webkit-tap-highlight-color: transparent;
@@ -35,24 +37,30 @@ button { font: inherit; }
 .viewport-stage {
   position: fixed;
   inset: 0;
-  width: 100%;
+  width: 100vw;
+  max-width: 100%;
   height: 100%;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
+  overflow-x: hidden;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
 }
 
 .slider-container {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: 0;
+  left: 0;
   width: var(--base-w, 390px);
   height: var(--base-h, 780px);
+  margin: 0;
+  padding: 0;
   z-index: 2;
   overflow: hidden;
   container-type: size;
   container-name: stage;
-  transform-origin: center center;
-  transform: translate3d(-50%, -50%, 0) scale(var(--stage-scale, 1));
+  transform-origin: top left;
+  transform: translate3d(0, 0, 0) scale(var(--stage-scale, 1));
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
@@ -63,6 +71,8 @@ button { font: inherit; }
   inset: 0;
   width: 100%;
   height: 100%;
+  margin: 0;
+  padding: 0;
   opacity: 0;
   visibility: hidden;
   backface-visibility: hidden;
@@ -93,8 +103,11 @@ html.is-tab-hidden .slide *::after {
 #loadingScreen {
   position: fixed;
   inset: 0;
-  width: 100%;
+  width: 100vw;
+  max-width: 100%;
   height: 100%;
+  margin: 0;
+  padding: 0;
   z-index: 99999;
   display: flex;
   flex-direction: column;
@@ -110,21 +123,20 @@ html.is-tab-hidden .slide *::after {
 .loading-card {
   position: relative;
   z-index: 2;
-  width: 80%;
-  max-width: 320px;
-  padding: 30px 40px;
+  width: clamp(240px, 80vw, 320px);
+  padding: clamp(22px, 7.5vw, 30px) clamp(24px, 10vw, 40px);
   text-align: center;
-  border-radius: 24px;
+  border-radius: clamp(18px, 6.15vw, 24px);
   background: rgba(255, 255, 255, .78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, .75);
   box-shadow: 0 10px 30px rgba(173, 20, 87, .15);
 }
-.loading-title { margin-bottom: 15px; color: #ad1457; font-size: 15px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
-.loading-bar-track { width: 100%; height: 8px; margin-bottom: 12px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .75); }
+.loading-title { margin-bottom: clamp(10px, 3.8vw, 15px); color: #ad1457; font-size: clamp(13px, 3.85vw, 15px); font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+.loading-bar-track { width: 100%; height: clamp(6px, 2vw, 8px); margin-bottom: clamp(8px, 3vw, 12px); overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .75); }
 .loading-bar-fill { width: 100%; height: 100%; border-radius: 4px; background: linear-gradient(135deg, #ff6b8b 0%, #ad1457 100%); transform-origin: left center; transform: scaleX(0); transition: transform .2s ease; }
-.loading-percentage { color: #666; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+.loading-percentage { color: #666; font-size: clamp(11px, 3.33vw, 13px); font-weight: 700; letter-spacing: 1px; }
 
 /* ============================================================================
    3. KOMPONEN GLOBAL (GIFT BOX, TOMBOL NEXT, & FLASH KAMERA)
@@ -1644,7 +1656,7 @@ html.is-tab-hidden .slide *::after {
 }
 
 @media (max-width: 480px) {
-  .loading-card { padding: 26px 30px; }
+  .loading-card { padding: clamp(20px, 6.6vw, 26px) clamp(22px, 7.6vw, 30px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1696,7 +1708,7 @@ html.is-tab-hidden .slide *::after {
 </defs></svg>
 
 <!-- ==========================================================================
-     MAIN STAGE (FULL 100% TOP-TO-BOTTOM VIEWPORT WITHOUT LETTERBOX BARS)
+     MAIN STAGE (FULL 100% EDGE-TO-EDGE PROPORTIONAL VIEWPORT)
      ========================================================================== -->
 <div class="viewport-stage" id="viewportStage">
   <div class="slider-container" id="sliderContainer">
@@ -1895,10 +1907,12 @@ html.is-tab-hidden .slide *::after {
 
 <script>
 // ============================================================================
-// 0. FULL-HEIGHT PROPORTIONAL STAGE SCALING (TANPA CELAH ATAS/BAWAH & TERPOTONG)
+// 0. FULL-WIDTH EDGE-TO-EDGE PROPORTIONAL STAGE SCALING (INFINIX HOT 40 PRO BASE)
 // ============================================================================
-let BASE_W = 390;
-let BASE_H = 780;
+const DESIGN_BASE_W = 390;
+const DESIGN_BASE_H = 780;
+let BASE_W = DESIGN_BASE_W;
+let BASE_H = DESIGN_BASE_H;
 let stageScale = 1;
 let stageOffsetX = 0;
 let stageOffsetY = 0;
@@ -1907,33 +1921,33 @@ let stageScaleRaf = null;
 function applyProportionalStageScale() {
   const vv = window.visualViewport;
   const stageEl = document.getElementById('viewportStage');
-  const stageWidth = vv && vv.width > 0
+  const rawWidth = vv && vv.width > 0
     ? vv.width
-    : (stageEl?.clientWidth || window.innerWidth || document.documentElement.clientWidth || 390);
-  const stageHeight = vv && vv.height > 0
+    : (stageEl?.clientWidth || document.documentElement.clientWidth || window.innerWidth || DESIGN_BASE_W);
+  const rawHeight = vv && vv.height > 0
     ? vv.height
-    : (stageEl?.clientHeight || window.innerHeight || document.documentElement.clientHeight || 780);
+    : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
 
-  // Kunci lebar proporsional 390px pada layar potret agar tidak ada yang terpotong menyamping,
-  // dan perluas tinggi kanvas secara proporsional agar menutup penuh 100% dari ujung atas sampai bawah.
-  const scale = Math.min(stageWidth / 390, stageHeight / 780);
+  // Skala proporsional berbasis lebar viewport penuh (100% menempel tepi kiri-kanan tanpa celah pink)
+  const scale = rawWidth / DESIGN_BASE_W;
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
 
-  BASE_W = 390;
-  BASE_H = Math.max(780, Math.ceil(stageHeight / stageScale));
+  BASE_W = DESIGN_BASE_W;
+  BASE_H = Math.max(1, rawHeight / stageScale);
 
-  stageOffsetX = (stageWidth - BASE_W * stageScale) * 0.5;
-  stageOffsetY = (stageHeight - BASE_H * stageScale) * 0.5;
+  stageOffsetX = 0;
+  stageOffsetY = 0;
 
   document.documentElement.style.setProperty('--base-w', `${BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${BASE_H}px`);
+  document.documentElement.style.setProperty('--stage-scale', String(stageScale));
 
   const container = document.getElementById('sliderContainer');
   if (container) {
     container.style.width = `${BASE_W}px`;
     container.style.height = `${BASE_H}px`;
     container.style.setProperty('--stage-scale', String(stageScale));
-    container.style.transform = `translate3d(-50%, -50%, 0) scale(${stageScale})`;
+    container.style.transform = `translate3d(0, 0, 0) scale(${stageScale})`;
   }
 }
 
