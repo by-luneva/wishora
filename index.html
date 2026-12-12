@@ -33,18 +33,18 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   font-family: Arial, Helvetica, sans-serif;
-  background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
+  background: transparent !important;
   -webkit-tap-highlight-color: transparent;
 }
 img { -webkit-user-drag: none; user-select: none; }
 button { font: inherit; }
 
 .viewport-stage {
-  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none !important;
+  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none !important; min-width: 100vw !important;
   position: fixed;
   inset: 0;
   width: 100vw;
-  max-width: 100%;
+  max-width: none;
   height: 100%;
   height: 100dvh;
   margin: 0;
@@ -52,6 +52,9 @@ button { font: inherit; }
   overflow: hidden;
   overscroll-behavior: none;
   background: linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%);
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
 }
 
 .stage-scale-box {
@@ -121,7 +124,7 @@ html.is-tab-hidden .slide *::after {
   position: fixed;
   inset: 0;
   width: 100vw;
-  max-width: 100%;
+  max-width: none;
   height: 100%;
   height: 100dvh;
   margin: 0;
@@ -1527,18 +1530,18 @@ html.is-tab-hidden .slide *::after {
    11. TRANSISI HAMPARAN BUNGA PENUH LAYAR (SLIDE 2->3 & 6->7)
    ============================================================================ */
 .flower-curtain-overlay {
-  display: none !important;
+  display: block;
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 9100;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 99999;
   pointer-events: none;
   overflow: hidden;
   visibility: hidden;
   contain: layout paint style;
 }
-.flower-curtain-overlay.is-active { visibility: hidden !important; pointer-events: none !important; }
+.flower-curtain-overlay.is-active { display: block; visibility: visible; pointer-events: auto; }
 .flower-curtain-layer {
   position: absolute;
   inset: 0;
@@ -1725,6 +1728,24 @@ html.is-tab-hidden .slide *::after {
 #slide7 {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* FULL VIEWPORT EDGE-TO-EDGE: no browser-width rails or side gutters. */
+html, body, #viewportStage, .viewport-stage {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
+}
+#viewportStage, .viewport-stage {
+  inset: 0 !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+}
+.stage-scale-box { width: 100% !important; height: 100% !important; overflow: visible !important; }
+.slider-container { overflow: visible !important; }
+
 </style>
 </head>
 <body>
@@ -1937,16 +1958,16 @@ html.is-tab-hidden .slide *::after {
         </div>
       </div>
 
-      <!-- OVERLAY TRANSISI HAMPARAN BUNGA PENUH LAYAR (SLIDE 2->3 & 6->7) -->
-      <div class="flower-curtain-overlay" id="flowerCurtainOverlay" aria-hidden="true">
-        <div class="flower-curtain-layer" id="flowerCurtainLayer"></div>
-      </div>
+
 
       <div class="gift-group is-hibernated" id="globalGiftTop" style="opacity:0;visibility:hidden">
         <img src="slide1_item2.webp" decoding="async" class="gift-base" style="opacity:0;pointer-events:none" alt="">
         <img src="slide2_item1.webp" decoding="async" class="gift-top" alt="Tutup kado" draggable="false">
       </div>
     </div>
+  </div>
+  <div class="flower-curtain-overlay" id="flowerCurtainOverlay" aria-hidden="true">
+    <div class="flower-curtain-layer" id="flowerCurtainLayer"></div>
   </div>
 </div>
 
@@ -2200,20 +2221,34 @@ function syncFullBleedSlideBackground() {
   const activeSlide = document.querySelector('.slider-container .slide.active');
   if (!stage || !activeSlide) return;
 
-  if (!originalSlideBackgrounds.has(activeSlide)) {
-    originalSlideBackgrounds.set(activeSlide, getComputedStyle(activeSlide).background);
+  // Read the slide's authored background before it is made transparent.
+  let authored = originalSlideBackgrounds.get(activeSlide);
+  if (!authored) {
+    const cs = getComputedStyle(activeSlide);
+    authored = {
+      image: cs.backgroundImage,
+      color: cs.backgroundColor,
+      repeat: cs.backgroundRepeat,
+      position: cs.backgroundPosition,
+      // Keep source background layers but size them to the full viewport.
+      // Images are intentionally cover-cropped; gradients naturally span the viewport.
+      size: cs.backgroundImage && cs.backgroundImage !== 'none' ? 'cover' : 'auto'
+    };
+    originalSlideBackgrounds.set(activeSlide, authored);
   }
-  const bg = originalSlideBackgrounds.get(activeSlide);
-  stage.style.backgroundColor = '#ffedf1';
-  if (bg && bg !== 'rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box') {
-    stage.style.background = bg;
-    stage.style.backgroundPosition = 'center center';
-    // Every active slide background paints the entire viewport; image crops are allowed.
-    stage.style.backgroundSize = bg.includes('url(') ? 'cover' : 'auto';
-    stage.style.backgroundRepeat = 'no-repeat';
-  }
-  // Hilangkan background pada slide yang berada di atas kanvas fit,
-  // sehingga area di luar kanvas menampilkan background full-bleed yang sama.
+
+  const hasImage = authored.image && authored.image !== 'none';
+  stage.style.backgroundColor = authored.color && authored.color !== 'rgba(0, 0, 0, 0)'
+    ? authored.color : '#ffedf1';
+  stage.style.backgroundImage = hasImage ? authored.image : 'linear-gradient(180deg, #ffbccb 0%, #ffd8e1 35%, #ffedf1 75%, #fff0f3 100%)';
+  stage.style.backgroundSize = hasImage ? 'cover' : '100% 100%';
+  stage.style.backgroundPosition = hasImage ? 'center center' : 'initial';
+  stage.style.backgroundRepeat = hasImage ? 'no-repeat' : 'initial';
+  stage.style.backgroundAttachment = 'scroll';
+  stage.style.backgroundOrigin = 'border-box';
+  stage.style.backgroundClip = 'border-box';
+
+  // Only the viewport owns the background. The scaled design canvas stays transparent.
   activeSlide.style.background = 'transparent';
 }
 
@@ -3899,6 +3934,13 @@ function downscaleImageToLightTexture(img, fallbackSrc) {
   });
 }
 
+
+function promoteFlowerCurtainToViewport() {
+  const overlay = document.getElementById('flowerCurtainOverlay');
+  const stage = document.getElementById('viewportStage');
+  if (overlay && stage && overlay.parentElement !== stage) stage.appendChild(overlay);
+}
+
 function initFlowerCurtainPool() {
   if (flowerPoolItems.length) return;
   flowerOverlayEl = $('flowerCurtainOverlay');
@@ -3966,6 +4008,7 @@ function cleanupFlowerCurtainTransition() {
 
   if (flowerOverlayEl) {
     flowerOverlayEl.classList.remove('is-active');
+    flowerOverlayEl.setAttribute('aria-hidden', 'true');
     flowerOverlayEl.style.willChange = 'auto';
   }
 }
@@ -3980,11 +4023,12 @@ function playFlowerBlanketTransition(onMidpoint) {
   cleanupFlowerCurtainTransition();
   flowerTransitionActive = true;
 
-  const stageW = BASE_W;
-  const stageH = BASE_H;
+  const stageW = Math.max(1, flowerOverlayEl.clientWidth || window.innerWidth || BASE_W);
+  const stageH = Math.max(1, flowerOverlayEl.clientHeight || window.innerHeight || BASE_H);
   const centerX = stageW * 0.5;
   const centerY = stageH * 0.5;
-  const baseFlowerSize = Math.max(stageW * 0.34, stageH * 0.20);
+  // Ukuran bunga hamparan proporsional terhadap tinggi kanvas (stageH)
+  const baseFlowerSize = stageH * 0.22;
   const maxDist = Math.hypot(stageW * 0.58, stageH * 0.56) || 1;
 
   const placements = flowerPoolItems.map((poolItem) => {
@@ -3998,6 +4042,7 @@ function playFlowerBlanketTransition(onMidpoint) {
   flowerLayerEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
   flowerLayerEl.style.willChange = 'transform, opacity';
   flowerOverlayEl.classList.add('is-active');
+  flowerOverlayEl.setAttribute('aria-hidden', 'false');
 
   const bloomDuration = 380;
   const maxStagger = 470;
@@ -4052,6 +4097,7 @@ function playFlowerBlanketTransition(onMidpoint) {
   flowerCleanupTimer = setTimeout(cleanupFlowerCurtainTransition, 1505);
 }
 
+
 // ============================================================================
 // 10. NAVIGASI SLIDE, ISOLASI RENDER, PRELOAD & DECODE, & INISIALISASI
 // ============================================================================
@@ -4100,10 +4146,10 @@ function commitSlideChange(index, prev) {
 function showSlide(index) {
   if (!Number.isInteger(index) || index < 0 || index >= slides.length || flowerTransitionActive) return;
   const prev = currentSlide;
-
-  // Perpindahan slide dilakukan langsung tanpa efek flower-curtain.
-  // Ini mencegah lapisan dekorasi transisi menutupi/menambah area kanan-kiri.
-  cleanupFlowerCurtainTransition();
+  if ((prev === 1 && index === 2) || (prev === 5 && index === 6)) {
+    playFlowerBlanketTransition(() => commitSlideChange(index, prev));
+    return;
+  }
   commitSlideChange(index, prev);
 }
 
@@ -4121,6 +4167,7 @@ function initApp() {
   initSlide4();
   initSlide5();
   initSlide6();
+  promoteFlowerCurtainToViewport();
   initFlowerCurtainPool();
 
   on(window, 'resize', scheduleStageScaleUpdate, { passive: true });
