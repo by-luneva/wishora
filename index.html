@@ -639,17 +639,6 @@ html.is-tab-hidden .slide *::after {
 .item3-8 { position: absolute; top: 86%; left: -3%; width: 45%; z-index: 3; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .18)); }
 .item3-9 { position: absolute; top: 89%; left: 60%; width: 45%; z-index: 3; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .16)); }
 
-/* SLIDE 3 ONLY — keep existing elements inside the visible design width.
-   Only edge offsets are corrected; other slides and assets are untouched. */
-#slide3 .puzzle-board { left: 0%; }
-#slide3 .item3-3 { left: 0%; }
-#slide3 .item3-3-2 { left: 30%; }
-#slide3 .item3-5 { left: 56%; }
-#slide3 .item3-6 { left: 51%; }
-#slide3 .item3-7 { left: 0%; }
-#slide3 .item3-8 { left: 0%; }
-#slide3 .item3-9 { left: 55%; }
-
 /* ============================================================================
    7. SLIDE 4 (SONG FOR YOU & PEMUTAR MUSIK)
    ============================================================================ */
@@ -2874,7 +2863,7 @@ function initSlide3() {
         baseDy = curDy;
 
         if (Math.hypot((startLeftLogical + deltaX) - boardLeftLogical, (startTopLogical + deltaY) - boardTopLogical) < snapRadius) {
-          Object.assign(pc.style, { left: '0%', top: '1%', transform: 'none', zIndex: '2' });
+          Object.assign(pc.style, { left: '-2%', top: '1%', transform: 'none', zIndex: '2' });
           pc.classList.add('snapped');
 
           if ($$('.puzzle-piece.snapped').length === 4) {
