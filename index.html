@@ -1922,7 +1922,7 @@ html.is-tab-hidden .slide *::after {
 
 <script>
 // ============================================================================
-// 0. FULL-SCREEN CONTAIN SCALING (MASTER DESIGN: INFINIX HOT 40 PRO 360 x 732)
+// 0. FULL-BLEED BACKGROUND + PROPORTIONAL DESIGN FIT (MASTER: INFINIX HOT 40 PRO 360 x 732)
 // ============================================================================
 const DESIGN_BASE_W = 360;
 const DESIGN_BASE_H = 732;
@@ -1945,17 +1945,21 @@ function applyProportionalStageScale() {
     ? vv.height
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
 
-  // Uniform contain scaling: shrink the complete 360x732 design as needed
-  // so every item remains visible and keeps its original relative position.
-  // The viewport background fills any extra area; the design itself is never
-  // cropped or distorted on devices with a different aspect ratio.
-  const scale = Math.min(rawWidth / DESIGN_BASE_W, rawHeight / DESIGN_BASE_H);
+  // Satu skala seragam untuk seluruh kanvas desain 360x732.
+  // Skala FIT menjaga semua item tetap utuh dan menjaga koordinat relatifnya:
+  // x/y dan ukuran tiap item berubah dengan faktor yang sama, bukan dihitung
+  // ulang satu per satu. Background viewport tetap full-bleed di keempat sisi.
+  // Jika rasio layar berbeda, hanya area background yang terlihat lebih luas;
+  // item tidak dipotong, tidak direnggangkan, dan tidak saling bergeser.
+  const scaleX = rawWidth / DESIGN_BASE_W;
+  const scaleY = rawHeight / DESIGN_BASE_H;
+  const scale = Math.min(scaleX, scaleY);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // Center the complete design. Any aspect-ratio difference is absorbed by
-  // the full-screen background rather than cropping or stretching the items.
+  // Pusatkan kanvas utuh. Ruang rasio yang tersisa menampilkan background,
+  // bukan margin/celah kosong.
   stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
   stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
@@ -2270,7 +2274,7 @@ function bindPointerDrag(el, { onStart, onMove, onEnd }) {
 
   on(el, 'pointerdown', (e) => {
     if (activeId !== null) return;
-    const pt = { x: e.clientX - stageOffsetX, y: e.clientY - stageOffsetY };
+    const pt = { x: (e.clientX - stageOffsetX) / stageScale, y: (e.clientY - stageOffsetY) / stageScale };
     if (onStart?.(e, pt) === false) return;
     activeId = e.pointerId;
     el.setPointerCapture?.(e.pointerId);
@@ -2278,7 +2282,7 @@ function bindPointerDrag(el, { onStart, onMove, onEnd }) {
 
   on(el, 'pointermove', (e) => {
     if (e.pointerId !== activeId) return;
-    onMove?.(e, { x: e.clientX - stageOffsetX, y: e.clientY - stageOffsetY });
+    onMove?.(e, { x: (e.clientX - stageOffsetX) / stageScale, y: (e.clientY - stageOffsetY) / stageScale });
   });
 
   const finish = (e) => {
