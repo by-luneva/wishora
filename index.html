@@ -1982,11 +1982,55 @@ function applyProportionalStageScale() {
   }
 }
 
+// ============================================================================
+// RESPONSIVE HORIZONTAL GROUPS
+// Elemen kiri mengikuti tepi kiri, elemen tengah tetap di sumbu tengah,
+// dan elemen kanan mengikuti tepi kanan saat viewport lebih lebar dari desain.
+// Pengelompokan dilakukan pada anak langsung setiap slide agar animasi/transform
+// internal item tetap berjalan tanpa ditimpa.
+// ============================================================================
+const responsiveGroupOriginalTranslate = new WeakMap();
+function syncResponsiveItemGroups() {
+  const root = document.getElementById('sliderContainer');
+  if (!root || !stageScale) return;
+
+  const extraLogical = stageOffsetX > 0 ? stageOffsetX / stageScale : 0;
+  const leftShift = -extraLogical;
+  const rightShift = extraLogical;
+
+  root.querySelectorAll('.slide').forEach(slide => {
+    Array.from(slide.children).forEach(el => {
+      if (!(el instanceof HTMLElement)) return;
+      if (!responsiveGroupOriginalTranslate.has(el)) {
+        responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
+      }
+      // Reset sebelum mengukur agar klasifikasi selalu memakai koordinat desain asli.
+      el.style.translate = responsiveGroupOriginalTranslate.get(el);
+      const rect = el.getBoundingClientRect();
+      const centerX = ((rect.left + rect.right) / 2 - stageOffsetX) / stageScale;
+      let group = 'center';
+      if (centerX < DESIGN_BASE_W / 3) group = 'left';
+      else if (centerX > (DESIGN_BASE_W * 2) / 3) group = 'right';
+
+      const shift = group === 'left' ? leftShift : group === 'right' ? rightShift : 0;
+      el.dataset.responsiveGroup = group;
+      // CSS individual translate tidak mengganti transform animasi yang sudah ada.
+      const baseTranslate = responsiveGroupOriginalTranslate.get(el);
+      if (shift) {
+        el.style.translate = baseTranslate && baseTranslate !== 'none'
+          ? `calc(${baseTranslate.split(' ')[0]} + ${shift}px) ${baseTranslate.split(' ')[1] || '0px'}`
+          : `${shift}px 0px`;
+      }
+    });
+  });
+}
+
 function scheduleStageScaleUpdate() {
   if (stageScaleRaf !== null) return;
   stageScaleRaf = requestAnimationFrame(() => {
     stageScaleRaf = null;
     applyProportionalStageScale();
+    syncResponsiveItemGroups();
     syncFullBleedSlideBackground();
     if (typeof currentSlide !== 'undefined') {
       if (currentSlide === 3 && typeof syncS4Garland === 'function') syncS4Garland();
@@ -1997,6 +2041,7 @@ function scheduleStageScaleUpdate() {
 }
 
 applyProportionalStageScale();
+syncResponsiveItemGroups();
 
 // ============================================================================
 // BACKGROUND FULL-BLEED TERPISAH DARI KANVAS ITEM
@@ -2025,7 +2070,7 @@ function syncFullBleedSlideBackground() {
 }
 
 const fullBleedBackgroundObserver = new MutationObserver((mutations) => {
-  if (mutations.some(m => m.attributeName === 'class')) syncFullBleedSlideBackground();
+  if (mutations.some(m => m.attributeName === 'class')) { syncFullBleedSlideBackground(); syncResponsiveItemGroups(); }
 });
 const slideRoot = document.getElementById('sliderContainer');
 if (slideRoot) {
