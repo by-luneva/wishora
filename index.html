@@ -319,14 +319,25 @@ html.is-tab-hidden .slide *::after {
    6. SLIDE 3 (PUZZLE & KAMERA POLAROID)
    ============================================================================ */
 .slide.slide-scrollable {
-  overflow: hidden;
+  overflow-x: visible;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   background: url('slide3_background.webp') top center / 100% auto repeat-y;
 }
+/* Slide 3 memakai satu area interaksi penuh, tanpa rail atau batas aktif kiri/kanan. */
+#slide3, #slide3 .slide3-container, #slide3 .slide3-items-area {
+  width: 100%;
+  max-width: none;
+  pointer-events: auto;
+}
+#slide3 .slide3-container { min-width: 100%; }
+#slide3 .slide3-items-area { left: 0; right: 0; }
 .slide.slide-scrollable.unlocked {
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: visible;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
 }
 #slide3.s3-exit-to-s4 {
   opacity: 0;
@@ -1700,6 +1711,19 @@ html.is-tab-hidden .slide *::after {
   #slide7.active .s7-bouquet-stage,
   #slide7.active .s7-bouquet-glow { opacity: 1 !important; }
 }
+
+/* RESPONSIVE GROUP POLICY: SLIDE 5-7
+   Semua elemen mengikuti satu komposisi tengah; tidak ada rail kiri/kanan.
+   Slide tetap menerima pointer di seluruh bidang kanvas dan tidak membatasi
+   interaksi dengan pembagian zona horizontal. */
+#slide5, #slide6, #slide7 {
+  touch-action: pan-y;
+}
+#slide5 .slide5-nav-bar,
+#slide6 .s6-game-area,
+#slide7 {
+  -webkit-tap-highlight-color: transparent;
+}
 </style>
 </head>
 <body>
@@ -1991,7 +2015,9 @@ function applyProportionalStageScale() {
 
 // ============================================================================
 // RESPONSIVE HORIZONTAL GROUPS
-// Elemen kiri mengikuti tepi kiri, elemen tengah tetap di sumbu tengah,
+// Slide 1 dan Slide 3: semua item kelompok tengah.
+// Slide 2: komposisi utama tengah; slide2_item5 dan NEXT menjadi pengecualian.
+// Slide berikutnya: elemen kiri mengikuti tepi kiri, elemen tengah tetap di sumbu tengah,
 // dan elemen kanan mengikuti tepi kanan saat viewport lebih lebar dari desain.
 // Pengelompokan dilakukan pada anak langsung setiap slide agar animasi/transform
 // internal item tetap berjalan tanpa ditimpa.
@@ -2092,8 +2118,43 @@ function syncResponsiveItemGroups() {
       const rect = getUntransformedSlideRect(el, slide);
       const centerX = rect.left + rect.width / 2;
       let group = 'center';
-      if (centerX <= DESIGN_BASE_W * RESPONSIVE_LEFT_LIMIT) group = 'left';
-      else if (centerX >= DESIGN_BASE_W * RESPONSIVE_RIGHT_LIMIT) group = 'right';
+
+      // Tahap penataan bertahap: Slide 1 dan Slide 2 dipusatkan sebagai satu
+      // komposisi. Hanya dekorasi slide2_item5 dan tombol NEXT yang mengikuti
+      // rail kiri/kanan. Ini mencegah item yang mengambang di tengah ikut
+      // tertarik ke sisi layar pada perangkat dengan rasio berbeda.
+      const slideNumber = Number((slide.getAttribute('aria-label') || '').replace(/[^0-9]/g, ''));
+      const isSlide1 = slideNumber === 1;
+      const isSlide2 = slide.id === 'slide2' || slideNumber === 2;
+      const isSlide3 = slide.id === 'slide3' || slideNumber === 3;
+      const isSlide4 = slide.id === 'slide4' || slideNumber === 4;
+      const isSlide5 = slide.id === 'slide5' || slideNumber === 5;
+      const isSlide6 = slide.id === 'slide6' || slideNumber === 6;
+      const isSlide7 = slide.id === 'slide7' || slideNumber === 7;
+      const isSlide2SideException = isSlide2 &&
+        (el.matches('.item2-5-2, #btnNextSlide2, .btn-next-slide'));
+
+      // Slide 4: area pemutar musik di tengah diperlakukan sebagai satu
+      // kelompok tengah. Wrapper kartu pemutar, piringan vinyl, dan buket
+      // dekoratif tidak ikut terdorong ke rail kiri/kanan pada layar lebar.
+      const isSlide4CenterCluster = isSlide4 &&
+        el.matches('.item4-2-wrapper, .item4-3-wrapper, .item5');
+
+      // Slide 1: seluruh komposisi berada pada kelompok tengah.
+      // Slide 2: seluruh komposisi tengah kecuali item2-5 dan tombol NEXT.
+      // Slide 3: seluruh elemen, termasuk puzzle, dekorasi, kamera, foto,
+      // petunjuk, dan tombol, selalu menjadi satu komposisi kelompok tengah.
+      // Tidak ada rail/batas kiri-kanan atau translasi lateral untuk slide 3.
+      // Slide 5, 6, dan 7: seluruh elemen diperlakukan sebagai satu
+      // komposisi tengah. Tidak ada rail kiri/kanan atau translasi lateral.
+      const forceCenter = isSlide1 || isSlide3 || isSlide5 || isSlide6 || isSlide7 ||
+        (isSlide2 && !isSlide2SideException) || isSlide4CenterCluster;
+      if (!forceCenter && !isSlide2SideException) {
+        if (centerX <= DESIGN_BASE_W * RESPONSIVE_LEFT_LIMIT) group = 'left';
+        else if (centerX >= DESIGN_BASE_W * RESPONSIVE_RIGHT_LIMIT) group = 'right';
+      } else if (isSlide2SideException) {
+        group = el.matches('#btnNextSlide2, .btn-next-slide') ? 'right' : 'left';
+      }
 
       const shift = group === 'left' ? leftShift : group === 'right' ? rightShift : 0;
       el.dataset.responsiveGroup = group;
