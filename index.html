@@ -1922,13 +1922,15 @@ html.is-tab-hidden .slide *::after {
 
 <script>
 // ============================================================================
-// 0. FULL-BLEED PROPORTIONAL AREA SCALING (INFINIX HOT 40 PRO: 360 x 732)
+// 0. CONTAIN UNIFORM SCALING (MASTER DESIGN: INFINIX HOT 40 PRO 360 x 732)
 // ============================================================================
 const DESIGN_BASE_W = 360;
 const DESIGN_BASE_H = 732;
 let BASE_W = DESIGN_BASE_W;
 let BASE_H = DESIGN_BASE_H;
 let stageScale = 1;
+let stageOffsetX = 0;
+let stageOffsetY = 0;
 let stageScaleRaf = null;
 let stageResizeObserver = null;
 
@@ -1943,16 +1945,21 @@ function applyProportionalStageScale() {
     ? vv.height
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
 
-  // Skala proporsional berdasarkan perbandingan luas viewport terhadap patokan Infinix Hot 40 Pro (360 x 732)
-  const scale = Math.sqrt((rawWidth * rawHeight) / (DESIGN_BASE_W * DESIGN_BASE_H));
+  // Height-fill uniform scaling: preserve the 360x732 design ratio and
+  // make the complete design height match the visible viewport height.
+  // Narrow screens may crop a small amount from the left/right edges.
+  const scale = rawHeight / DESIGN_BASE_H;
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
+  BASE_W = DESIGN_BASE_W;
+  BASE_H = DESIGN_BASE_H;
 
-  // Sesuaikan ukuran logis kanvas agar memenuhi 100% layar penuh tanpa celah atas, bawah, kiri, maupun kanan
-  BASE_W = Math.max(1, rawWidth / stageScale);
-  BASE_H = Math.max(1, rawHeight / stageScale);
+  // Center horizontally. Negative X means intentional side-cropping;
+  // Y remains zero so there is no added top/bottom gap.
+  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
+  stageOffsetY = 0;
 
-  document.documentElement.style.setProperty('--base-w', `${BASE_W}px`);
-  document.documentElement.style.setProperty('--base-h', `${BASE_H}px`);
+  document.documentElement.style.setProperty('--base-w', `${DESIGN_BASE_W}px`);
+  document.documentElement.style.setProperty('--base-h', `${DESIGN_BASE_H}px`);
   document.documentElement.style.setProperty('--stage-scale', String(stageScale));
 
   if (scaleBoxEl) {
@@ -1962,10 +1969,11 @@ function applyProportionalStageScale() {
 
   const container = document.getElementById('sliderContainer');
   if (container) {
-    container.style.width = `${BASE_W}px`;
-    container.style.height = `${BASE_H}px`;
+    container.style.width = `${DESIGN_BASE_W}px`;
+    container.style.height = `${DESIGN_BASE_H}px`;
     container.style.setProperty('--stage-scale', String(stageScale));
-    container.style.transform = `scale(${stageScale})`;
+    container.style.transform = `translate3d(${stageOffsetX}px, ${stageOffsetY}px, 0) scale(${stageScale})`;
+    container.style.transformOrigin = 'top left';
   }
 }
 
@@ -2261,7 +2269,7 @@ function bindPointerDrag(el, { onStart, onMove, onEnd }) {
 
   on(el, 'pointerdown', (e) => {
     if (activeId !== null) return;
-    const pt = { x: e.clientX, y: e.clientY };
+    const pt = { x: e.clientX - stageOffsetX, y: e.clientY - stageOffsetY };
     if (onStart?.(e, pt) === false) return;
     activeId = e.pointerId;
     el.setPointerCapture?.(e.pointerId);
@@ -2269,7 +2277,7 @@ function bindPointerDrag(el, { onStart, onMove, onEnd }) {
 
   on(el, 'pointermove', (e) => {
     if (e.pointerId !== activeId) return;
-    onMove?.(e, { x: e.clientX, y: e.clientY });
+    onMove?.(e, { x: e.clientX - stageOffsetX, y: e.clientY - stageOffsetY });
   });
 
   const finish = (e) => {
