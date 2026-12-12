@@ -356,6 +356,11 @@ html.is-tab-hidden .slide *::after {
   max-width: none;
   pointer-events: auto;
 }
+/* Slide 3 only: viewport scroll area matches the real screen height after
+   width-based scaling. Inner items keep their original 360x732 coordinates. */
+#slide3 { height: var(--stage-viewport-h, 732px); }
+#slide3 .slide3-container { width: 100%; min-width: 100%; }
+#slide3 .slide3-items-area { width: 100%; min-width: 100%; }
 #slide3 .slide3-container { min-width: 100%; }
 #slide3 .slide3-items-area { left: 0; right: 0; }
 .slide.slide-scrollable.unlocked {
@@ -2021,25 +2026,26 @@ function applyProportionalStageScale() {
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
   stageViewportWidth = rawWidth;
 
-  // WIDTH-LOCKED CONTENT: lebar kanvas item selalu tepat mengikuti viewport.
-  // Ini menghilangkan rail/batas kiri-kanan sehingga item tepi tidak terpotong
-  // secara horizontal. Skala tetap seragam (tidak memakai scaleX/scaleY terpisah),
-  // sehingga proporsi dan jarak relatif desain asli 360x732 tetap terjaga.
-  // Background berada di layer viewport tersendiri dan tetap memakai COVER.
-  const scale = rawWidth / DESIGN_BASE_W;
+  // CONTENT FIT untuk semua slide. Khusus Slide 3, gunakan lebar viewport
+  // sebagai acuan agar area puzzle tidak menyisakan rail kiri/kanan pada HP kecil.
+  // Tinggi Slide 3 tetap menjadi area scroll; slide lain tetap memakai FIT semula.
+  const scaleX = rawWidth / DESIGN_BASE_W;
+  const scaleY = rawHeight / DESIGN_BASE_H;
+  const activeSlide3 = document.getElementById('slide3')?.classList.contains('active') === true;
+  const scale = activeSlide3 ? scaleX : Math.min(scaleX, scaleY);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // Tidak ada offset horizontal: sisi kiri dan kanan kanvas tepat menyentuh
-  // viewport. Jika konten lebih tinggi dari layar, mulai dari atas agar item
-  // bagian atas tidak hilang; layar lebih tinggi dipusatkan secara vertikal.
-  stageOffsetX = 0;
-  stageOffsetY = Math.max(0, (rawHeight - DESIGN_BASE_H * stageScale) / 2);
+  // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
+  // viewport yang tetap full-bleed; tidak ada item yang dipotong.
+  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
+  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
   document.documentElement.style.setProperty('--base-w', `${DESIGN_BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${DESIGN_BASE_H}px`);
   document.documentElement.style.setProperty('--stage-scale', String(stageScale));
+  document.documentElement.style.setProperty('--stage-viewport-h', `${rawHeight / stageScale}px`);
 
   if (scaleBoxEl) {
     scaleBoxEl.style.width = `${rawWidth}px`;
@@ -2138,9 +2144,8 @@ function syncResponsiveItemGroups() {
   const root = document.getElementById('sliderContainer');
   if (!root || !stageScale) return;
 
-  // Width-locked scaling makes the logical canvas exactly as wide as the
-  // viewport. No artificial side rail is created, so left/right groups receive
-  // zero lateral shift and every item keeps its original horizontal coordinate.
+  // The extra logical width is the responsive side rail space created by FIT.
+  // Half is assigned to each side; center objects remain on the original axis.
   const extraLogical = Math.max(0, (stageViewportWidth - DESIGN_BASE_W * stageScale) / stageScale);
   const sideShift = extraLogical / 2;
   const leftShift = -sideShift;
@@ -4158,6 +4163,10 @@ function commitSlideChange(index, prev) {
   });
 
   currentSlide = index;
+  // Recalculate the stage synchronously on slide entry: Slide 3 gets width-fit
+  // immediately (no post-load jump); all other slides retain the prior FIT mode.
+  applyProportionalStageScale();
+  syncResponsiveItemGroups();
   slideActivators[index]?.();
 }
 
