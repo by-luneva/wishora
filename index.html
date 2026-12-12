@@ -1996,7 +1996,7 @@ html, body, #viewportStage, .viewport-stage {
 
 <script>
 // ============================================================================
-// 0. FULL-BLEED BACKGROUND + PROPORTIONAL DESIGN FIT (MASTER: INFINIX HOT 40 PRO 360 x 732)
+// 0. DUAL-LAYER RESPONSIVE: BACKGROUND COVER + CONTENT FIT (MASTER: INFINIX HOT 40 PRO 360 x 732)
 // ============================================================================
 const DESIGN_BASE_W = 360;
 const DESIGN_BASE_H = 732;
@@ -2021,19 +2021,18 @@ function applyProportionalStageScale() {
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
   stageViewportWidth = rawWidth;
 
-  // COVER: kanvas desain memenuhi lebar DAN tinggi viewport tanpa gutter kiri/kanan.
-  // Satu faktor skala seragam dipakai untuk seluruh item agar proporsi dan
-  // posisi relatif tetap terjaga. Rasio layar yang berbeda dapat memotong
-  // sebagian area atas/bawah atau sisi, tetapi tidak meregangkan desain.
+  // CONTENT FIT: item memakai satu skala seragam agar seluruh komposisi muat.
+  // Background tetap berada pada layer viewport terpisah dan boleh memakai COVER.
+  // Dengan demikian item/tombol tidak ikut terpotong pada layar yang lebih kecil.
   const scaleX = rawWidth / DESIGN_BASE_W;
   const scaleY = rawHeight / DESIGN_BASE_H;
-  const scale = Math.max(scaleX, scaleY);
+  const scale = Math.min(scaleX, scaleY);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // Pusatkan kanvas cover. Pada layar yang lebih lebar, tepi kiri/kanan
-  // tetap terisi penuh; crop dipindahkan ke sumbu yang rasio layarnya berbeda.
+  // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
+  // viewport yang tetap full-bleed; tidak ada item yang dipotong.
   stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
   stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
