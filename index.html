@@ -1922,7 +1922,7 @@ html.is-tab-hidden .slide *::after {
 
 <script>
 // ============================================================================
-// 0. CONTAIN UNIFORM SCALING (MASTER DESIGN: INFINIX HOT 40 PRO 360 x 732)
+// 0. FULL-BLEED COVER SCALING (MASTER DESIGN: INFINIX HOT 40 PRO 360 x 732)
 // ============================================================================
 const DESIGN_BASE_W = 360;
 const DESIGN_BASE_H = 732;
@@ -1945,18 +1945,19 @@ function applyProportionalStageScale() {
     ? vv.height
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
 
-  // Height-fill uniform scaling: preserve the 360x732 design ratio and
-  // make the complete design height match the visible viewport height.
-  // Narrow screens may crop a small amount from the left/right edges.
-  const scale = rawHeight / DESIGN_BASE_H;
+  // Full-bleed cover scaling: preserve the 360x732 design ratio and
+  // scale until both viewport dimensions are completely covered.
+  // Depending on the device ratio, a small part of the sides OR top/bottom
+  // may be cropped; the design is never stretched or left with empty bands.
+  const scale = Math.max(rawWidth / DESIGN_BASE_W, rawHeight / DESIGN_BASE_H);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // Center horizontally. Negative X means intentional side-cropping;
-  // Y remains zero so there is no added top/bottom gap.
+  // Center the scaled design in both directions. Negative offsets represent
+  // the intentional crop needed to fill screens with a different aspect ratio.
   stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
-  stageOffsetY = 0;
+  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
   document.documentElement.style.setProperty('--base-w', `${DESIGN_BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${DESIGN_BASE_H}px`);
