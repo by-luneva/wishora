@@ -9,6 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
 <style>
+/* Responsive layout is measured before the stage is revealed, preventing a first-frame jump. */
+html:not(.responsive-layout-ready) #viewportStage { visibility: hidden; }
+#viewportStage { position: fixed; inset: 0; width: 100vw; height: 100dvh; overflow: hidden; }
+
 /* ============================================================================
    1. RESET & FULL-BLEED PROPORTIONAL AREA SCALING (INFINIX HOT 40 PRO: 360x732)
    ============================================================================ */
@@ -36,6 +40,7 @@ img { -webkit-user-drag: none; user-select: none; }
 button { font: inherit; }
 
 .viewport-stage {
+  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none !important;
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -1931,6 +1936,7 @@ let BASE_H = DESIGN_BASE_H;
 let stageScale = 1;
 let stageOffsetX = 0;
 let stageOffsetY = 0;
+let stageViewportWidth = DESIGN_BASE_W;
 let stageScaleRaf = null;
 let stageResizeObserver = null;
 
@@ -1944,6 +1950,7 @@ function applyProportionalStageScale() {
   const rawHeight = vv && vv.height > 0
     ? vv.height
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
+  stageViewportWidth = rawWidth;
 
   // Satu skala seragam untuk seluruh kanvas desain 360x732.
   // Skala FIT menjaga semua item tetap utuh dan menjaga koordinat relatifnya:
@@ -1990,40 +1997,88 @@ function applyProportionalStageScale() {
 // internal item tetap berjalan tanpa ditimpa.
 // ============================================================================
 const responsiveGroupOriginalTranslate = new WeakMap();
-const responsiveGroupOriginalTransform = new WeakMap();
+const responsiveGroupAssignments = new WeakMap();
+
+// Beberapa slide memiliki wrapper selebar kanvas (misalnya slide 3 dan layer
+// permainan). Wrapper seperti ini tidak boleh digeser sebagai satu objek:
+// item visual di dalamnya harus diklasifikasikan satu per satu.
+const RESPONSIVE_WIDE_WRAPPER_RATIO = 0.72;
+const RESPONSIVE_LEFT_LIMIT = 0.40;
+const RESPONSIVE_RIGHT_LIMIT = 0.60;
 
 function getResponsiveGroupRoots(slide) {
-  // Pilih elemen visual paling luar di setiap kelompok. Jika sebuah wrapper
-  // sudah dipilih, anak-anaknya tidak digeser lagi agar tidak terjadi double shift.
-  const all = Array.from(slide.querySelectorAll('*'));
-  return all.filter(el => {
-    if (!(el instanceof HTMLElement)) return false;
-    const style = getComputedStyle(el);
-    if (!['absolute', 'fixed'].includes(style.position)) return false;
-    let parent = el.parentElement;
-    while (parent && parent !== slide) {
-      const ps = getComputedStyle(parent);
-      if (['absolute', 'fixed'].includes(ps.position)) return false;
-      parent = parent.parentElement;
-    }
-    return parent === slide;
-  });
+  const result = [];
+  const visited = new Set();
+
+  function walk(parent) {
+    Array.from(parent.children).forEach(el => {
+      if (!(el instanceof HTMLElement) || visited.has(el)) return;
+      visited.add(el);
+
+      const style = getComputedStyle(el);
+      const logicalWidth = el.offsetWidth || 0;
+      const hasPositionedChildren = Array.from(el.children).some(child => {
+        const cs = getComputedStyle(child);
+        return cs.position === 'absolute' || cs.position === 'fixed' || child.children.length > 0;
+      });
+
+      // Full-screen effects, particle layers, and overlays stay viewport-centered.
+      if (el.matches('.s6-falling-layer, .flower-curtain-overlay, .flower-curtain-layer, [data-responsive-group="fixed"]')) return;
+
+      // Descend through non-positioned layout wrappers and wide containers so
+      // their left/center/right contents can each follow the matching screen zone.
+      const isWideWrapper = logicalWidth >= DESIGN_BASE_W * RESPONSIVE_WIDE_WRAPPER_RATIO;
+      const isLayoutWrapper = style.position === 'static' || style.position === 'relative';
+      if (el.children.length && (isWideWrapper || isLayoutWrapper) && hasPositionedChildren) {
+        walk(el);
+        return;
+      }
+
+      // Only visual positioned roots are shifted; descendants inherit the shift,
+      // preserving their local animation transforms and internal spacing.
+      if (style.position === 'absolute' || style.position === 'fixed') result.push(el);
+      else if (el.children.length) walk(el);
+    });
+  }
+
+  walk(slide);
+  return result;
+}
+
+function getUntransformedSlideRect(el, slide) {
+  // offsetLeft/offsetTop represent layout coordinates before CSS transforms and
+  // animation transforms, so a group never changes classification mid-animation.
+  let left = 0;
+  let top = 0;
+  let node = el;
+  let guard = 0;
+  while (node && node !== slide && guard++ < 40) {
+    left += node.offsetLeft || 0;
+    top += node.offsetTop || 0;
+    node = node.offsetParent;
+  }
+  if (node !== slide) {
+    const r = el.getBoundingClientRect();
+    const sr = slide.getBoundingClientRect();
+    return { left: (r.left - sr.left) / Math.max(stageScale, 0.0001), width: r.width / Math.max(stageScale, 0.0001) };
+  }
+  return { left, width: el.offsetWidth || 0 };
 }
 
 function syncResponsiveItemGroups() {
   const root = document.getElementById('sliderContainer');
   if (!root || !stageScale) return;
 
-  // Hanya ada pergeseran saat kanvas 360x732 lebih sempit daripada viewport
-  // karena skala mengikuti tinggi. Jika skala mengikuti lebar, offset = 0.
-  const extraLogical = Math.max(0, stageOffsetX / stageScale);
-  const leftShift = -extraLogical;
-  const rightShift = extraLogical;
+  // The extra logical width is the responsive side rail space created by FIT.
+  // Half is assigned to each side; center objects remain on the original axis.
+  const extraLogical = Math.max(0, (stageViewportWidth - DESIGN_BASE_W * stageScale) / stageScale);
+  const sideShift = extraLogical / 2;
+  const leftShift = -sideShift;
+  const rightShift = sideShift;
 
   root.querySelectorAll('.slide').forEach(slide => {
     const roots = getResponsiveGroupRoots(slide);
 
-    // Reset seluruh item ke posisi desain sebelum klasifikasi ulang.
     roots.forEach(el => {
       if (!responsiveGroupOriginalTranslate.has(el)) {
         responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
@@ -2031,28 +2086,24 @@ function syncResponsiveItemGroups() {
       el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
     });
 
-    // Paksa layout setelah reset supaya pengukuran tidak memakai posisi lama.
+    // Read the unshifted layout after reset; classify every slide, not only the
+    // currently active slide. This makes the first activation already correct.
     roots.forEach(el => {
-      const rect = el.getBoundingClientRect();
-      const centerX = ((rect.left + rect.right) / 2 - stageOffsetX) / stageScale;
-      const leftX = (rect.left - stageOffsetX) / stageScale;
-      const rightX = (rect.right - stageOffsetX) / stageScale;
+      const rect = getUntransformedSlideRect(el, slide);
+      const centerX = rect.left + rect.width / 2;
       let group = 'center';
-
-      // Klasifikasi berdasarkan posisi aktual elemen dalam kanvas desain.
-      // Elemen yang dominan berada di sepertiga kiri/kanan ikut sisi tersebut.
-      if (centerX < DESIGN_BASE_W / 3 || rightX < DESIGN_BASE_W * 0.42) {
-        group = 'left';
-      } else if (centerX > DESIGN_BASE_W * 2 / 3 || leftX > DESIGN_BASE_W * 0.58) {
-        group = 'right';
-      }
+      if (centerX <= DESIGN_BASE_W * RESPONSIVE_LEFT_LIMIT) group = 'left';
+      else if (centerX >= DESIGN_BASE_W * RESPONSIVE_RIGHT_LIMIT) group = 'right';
 
       const shift = group === 'left' ? leftShift : group === 'right' ? rightShift : 0;
       el.dataset.responsiveGroup = group;
+      responsiveGroupAssignments.set(el, group);
+      const original = responsiveGroupOriginalTranslate.get(el);
       if (shift) {
-        // Individual translate tidak menimpa transform animasi (rotate/scale/translate)
-        // yang sudah dipakai elemen dalam desain.
-        el.style.translate = `${shift}px 0px`;
+        // Keep existing CSS individual-translate values, without overwriting transform.
+        el.style.translate = original && original !== 'none'
+          ? `calc(${original.split(' ')[0]} + ${shift}px) ${original.split(' ')[1] || '0px'}`
+          : `${shift}px 0px`;
       }
     });
   });
@@ -2091,11 +2142,13 @@ function syncFullBleedSlideBackground() {
     originalSlideBackgrounds.set(activeSlide, getComputedStyle(activeSlide).background);
   }
   const bg = originalSlideBackgrounds.get(activeSlide);
+  stage.style.backgroundColor = '#ffedf1';
   if (bg && bg !== 'rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box') {
     stage.style.background = bg;
     stage.style.backgroundPosition = 'center center';
-    // Background gambar boleh terpotong untuk memenuhi layar; item tidak ikut terpotong.
-    if (bg.includes('url(')) stage.style.backgroundSize = 'cover';
+    // Every active slide background paints the entire viewport; image crops are allowed.
+    stage.style.backgroundSize = bg.includes('url(') ? 'cover' : 'auto';
+    stage.style.backgroundRepeat = 'no-repeat';
   }
   // Hilangkan background pada slide yang berada di atas kanvas fit,
   // sehingga area di luar kanvas menampilkan background full-bleed yang sama.
@@ -2110,6 +2163,8 @@ if (slideRoot) {
   fullBleedBackgroundObserver.observe(slideRoot, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
 syncFullBleedSlideBackground();
+// Reveal only after the initial viewport dimensions and all slide groups are measured.
+document.documentElement.classList.add('responsive-layout-ready');
 
 // ============================================================================
 // 1. KONFIGURASI VARIABEL CSS & UTILITAS INTI
