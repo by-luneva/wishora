@@ -1987,6 +1987,7 @@ function scheduleStageScaleUpdate() {
   stageScaleRaf = requestAnimationFrame(() => {
     stageScaleRaf = null;
     applyProportionalStageScale();
+    syncFullBleedSlideBackground();
     if (typeof currentSlide !== 'undefined') {
       if (currentSlide === 3 && typeof syncS4Garland === 'function') syncS4Garland();
       if (currentSlide === 4 && typeof refreshSlide5Layout === 'function') refreshSlide5Layout();
@@ -1996,6 +1997,41 @@ function scheduleStageScaleUpdate() {
 }
 
 applyProportionalStageScale();
+
+// ============================================================================
+// BACKGROUND FULL-BLEED TERPISAH DARI KANVAS ITEM
+// Background slide aktif dipindahkan ke viewport agar menutup seluruh layar.
+// Kanvas item tetap memakai koordinat master 360x732 dan skala FIT seragam.
+// ============================================================================
+const originalSlideBackgrounds = new WeakMap();
+function syncFullBleedSlideBackground() {
+  const stage = document.getElementById('viewportStage');
+  const activeSlide = document.querySelector('.slider-container .slide.active');
+  if (!stage || !activeSlide) return;
+
+  if (!originalSlideBackgrounds.has(activeSlide)) {
+    originalSlideBackgrounds.set(activeSlide, getComputedStyle(activeSlide).background);
+  }
+  const bg = originalSlideBackgrounds.get(activeSlide);
+  if (bg && bg !== 'rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box') {
+    stage.style.background = bg;
+    stage.style.backgroundPosition = 'center center';
+    // Background gambar boleh terpotong untuk memenuhi layar; item tidak ikut terpotong.
+    if (bg.includes('url(')) stage.style.backgroundSize = 'cover';
+  }
+  // Hilangkan background pada slide yang berada di atas kanvas fit,
+  // sehingga area di luar kanvas menampilkan background full-bleed yang sama.
+  activeSlide.style.background = 'transparent';
+}
+
+const fullBleedBackgroundObserver = new MutationObserver((mutations) => {
+  if (mutations.some(m => m.attributeName === 'class')) syncFullBleedSlideBackground();
+});
+const slideRoot = document.getElementById('sliderContainer');
+if (slideRoot) {
+  fullBleedBackgroundObserver.observe(slideRoot, { subtree: true, attributes: true, attributeFilter: ['class'] });
+}
+syncFullBleedSlideBackground();
 
 // ============================================================================
 // 1. KONFIGURASI VARIABEL CSS & UTILITAS INTI
