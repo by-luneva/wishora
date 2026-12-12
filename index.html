@@ -68,7 +68,7 @@ button { font: inherit; }
   margin: 0;
   padding: 0;
   z-index: 2;
-  overflow: hidden;
+  overflow: visible;
   container-type: size;
   container-name: stage;
   transform-origin: top left;
@@ -1990,36 +1990,69 @@ function applyProportionalStageScale() {
 // internal item tetap berjalan tanpa ditimpa.
 // ============================================================================
 const responsiveGroupOriginalTranslate = new WeakMap();
+const responsiveGroupOriginalTransform = new WeakMap();
+
+function getResponsiveGroupRoots(slide) {
+  // Pilih elemen visual paling luar di setiap kelompok. Jika sebuah wrapper
+  // sudah dipilih, anak-anaknya tidak digeser lagi agar tidak terjadi double shift.
+  const all = Array.from(slide.querySelectorAll('*'));
+  return all.filter(el => {
+    if (!(el instanceof HTMLElement)) return false;
+    const style = getComputedStyle(el);
+    if (!['absolute', 'fixed'].includes(style.position)) return false;
+    let parent = el.parentElement;
+    while (parent && parent !== slide) {
+      const ps = getComputedStyle(parent);
+      if (['absolute', 'fixed'].includes(ps.position)) return false;
+      parent = parent.parentElement;
+    }
+    return parent === slide;
+  });
+}
+
 function syncResponsiveItemGroups() {
   const root = document.getElementById('sliderContainer');
   if (!root || !stageScale) return;
 
-  const extraLogical = stageOffsetX > 0 ? stageOffsetX / stageScale : 0;
+  // Hanya ada pergeseran saat kanvas 360x732 lebih sempit daripada viewport
+  // karena skala mengikuti tinggi. Jika skala mengikuti lebar, offset = 0.
+  const extraLogical = Math.max(0, stageOffsetX / stageScale);
   const leftShift = -extraLogical;
   const rightShift = extraLogical;
 
   root.querySelectorAll('.slide').forEach(slide => {
-    Array.from(slide.children).forEach(el => {
-      if (!(el instanceof HTMLElement)) return;
+    const roots = getResponsiveGroupRoots(slide);
+
+    // Reset seluruh item ke posisi desain sebelum klasifikasi ulang.
+    roots.forEach(el => {
       if (!responsiveGroupOriginalTranslate.has(el)) {
         responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
       }
-      // Reset sebelum mengukur agar klasifikasi selalu memakai koordinat desain asli.
-      el.style.translate = responsiveGroupOriginalTranslate.get(el);
+      el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
+    });
+
+    // Paksa layout setelah reset supaya pengukuran tidak memakai posisi lama.
+    roots.forEach(el => {
       const rect = el.getBoundingClientRect();
       const centerX = ((rect.left + rect.right) / 2 - stageOffsetX) / stageScale;
+      const leftX = (rect.left - stageOffsetX) / stageScale;
+      const rightX = (rect.right - stageOffsetX) / stageScale;
       let group = 'center';
-      if (centerX < DESIGN_BASE_W / 3) group = 'left';
-      else if (centerX > (DESIGN_BASE_W * 2) / 3) group = 'right';
+
+      // Klasifikasi berdasarkan posisi aktual elemen dalam kanvas desain.
+      // Elemen yang dominan berada di sepertiga kiri/kanan ikut sisi tersebut.
+      if (centerX < DESIGN_BASE_W / 3 || rightX < DESIGN_BASE_W * 0.42) {
+        group = 'left';
+      } else if (centerX > DESIGN_BASE_W * 2 / 3 || leftX > DESIGN_BASE_W * 0.58) {
+        group = 'right';
+      }
 
       const shift = group === 'left' ? leftShift : group === 'right' ? rightShift : 0;
       el.dataset.responsiveGroup = group;
-      // CSS individual translate tidak mengganti transform animasi yang sudah ada.
-      const baseTranslate = responsiveGroupOriginalTranslate.get(el);
       if (shift) {
-        el.style.translate = baseTranslate && baseTranslate !== 'none'
-          ? `calc(${baseTranslate.split(' ')[0]} + ${shift}px) ${baseTranslate.split(' ')[1] || '0px'}`
-          : `${shift}px 0px`;
+        // Individual translate tidak menimpa transform animasi (rotate/scale/translate)
+        // yang sudah dipakai elemen dalam desain.
+        el.style.translate = `${shift}px 0px`;
       }
     });
   });
