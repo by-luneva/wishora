@@ -1527,6 +1527,7 @@ html.is-tab-hidden .slide *::after {
    11. TRANSISI HAMPARAN BUNGA PENUH LAYAR (SLIDE 2->3 & 6->7)
    ============================================================================ */
 .flower-curtain-overlay {
+  display: none !important;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1537,7 +1538,7 @@ html.is-tab-hidden .slide *::after {
   visibility: hidden;
   contain: layout paint style;
 }
-.flower-curtain-overlay.is-active { visibility: visible; pointer-events: auto; }
+.flower-curtain-overlay.is-active { visibility: hidden !important; pointer-events: none !important; }
 .flower-curtain-layer {
   position: absolute;
   inset: 0;
@@ -4100,10 +4101,9 @@ function showSlide(index) {
   if (!Number.isInteger(index) || index < 0 || index >= slides.length || flowerTransitionActive) return;
   const prev = currentSlide;
 
-  if ((prev === 1 && index === 2) || (prev === 5 && index === 6)) {
-    playFlowerBlanketTransition(() => commitSlideChange(index, prev));
-    return;
-  }
+  // Perpindahan slide dilakukan langsung tanpa efek flower-curtain.
+  // Ini mencegah lapisan dekorasi transisi menutupi/menambah area kanan-kiri.
+  cleanupFlowerCurtainTransition();
   commitSlideChange(index, prev);
 }
 
