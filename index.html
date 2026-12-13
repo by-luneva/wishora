@@ -1785,6 +1785,40 @@ html, body, #viewportStage, .viewport-stage {
 .stage-scale-box { width: 100% !important; height: 100% !important; overflow: visible !important; }
 .slider-container { overflow: visible !important; }
 
+
+/* SLIDE 3 — satu kelompok tengah, tanpa pembatas/rail lateral.
+   Override hanya wrapper slide; ukuran, koordinat, dan transform item tetap asli. */
+#slide3,
+#slide3 .slide3-container,
+#slide3 .slide3-items-area,
+#slide3 .group-atas,
+#slide3 .group-bawah {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  outline: 0 !important;
+}
+#slide3::before,
+#slide3::after,
+#slide3 .slide3-container::before,
+#slide3 .slide3-container::after,
+#slide3 .slide3-items-area::before,
+#slide3 .slide3-items-area::after,
+#slide3 .group-atas::before,
+#slide3 .group-atas::after,
+#slide3 .group-bawah::before,
+#slide3 .group-bawah::after {
+  content: none !important;
+  display: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#slide3 .slide3-container,
+#slide3 .slide3-items-area {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  transform-origin: top left;
+}
+
 </style>
 </head>
 <body>
@@ -2163,6 +2197,22 @@ function syncResponsiveItemGroups() {
 
   root.querySelectorAll('.slide').forEach(slide => {
     const roots = getResponsiveGroupRoots(slide);
+
+    // SLIDE 3: kunci seluruh elemen pada koordinat desain aslinya sebagai
+    // satu komposisi tengah. Jangan pernah memberi translasi kiri/kanan.
+    // Reset hanya properti responsive translate; transform/animasi asli item
+    // tetap utuh sehingga posisi dan interaksi puzzle tidak berubah.
+    if (slide.id === 'slide3') {
+      roots.forEach(el => {
+        if (!responsiveGroupOriginalTranslate.has(el)) {
+          responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
+        }
+        el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
+        el.dataset.responsiveGroup = 'center';
+        responsiveGroupAssignments.set(el, 'center');
+      });
+      return;
+    }
 
     roots.forEach(el => {
       if (!responsiveGroupOriginalTranslate.has(el)) {
