@@ -2140,11 +2140,15 @@ function applyProportionalStageScale() {
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // SLIDE 3 ONLY: use the same proportional stage scale as every other slide.
-  // 360px is the reference design width (Infinix Hot 40 Pro). On narrower
-  // phones, items naturally scale down with the stage instead of being
-  // counter-scaled back to an oversized 360px composition. The clipping window
-  // tracks the real viewport width, centered on the original design canvas.
+  // Hitung offset stage terlebih dahulu agar kompensasi vertikal Slide 3
+  // memakai nilai viewport TERBARU, bukan nilai dari resize sebelumnya.
+  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
+  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
+
+  // SLIDE 3 ONLY: lebar menjadi patokan ukuran seperti desain Infinix 360px.
+  // Pada layar kecil, komposisi tetap berada tepat di sumbu tengah. Pada layar
+  // lebih tinggi/lebar, kompensasi menghilangkan letterbox atas-bawah dari
+  // global FIT tanpa mengubah koordinat atau jarak relatif antaritem.
   const slide3LogicalViewportWidth = rawWidth / Math.max(stageScale, 0.0001);
   const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
   const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
@@ -2156,11 +2160,6 @@ function applyProportionalStageScale() {
   document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
   document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
   document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
-
-  // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
-  // viewport yang tetap full-bleed; tidak ada item yang dipotong.
-  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
-  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
   document.documentElement.style.setProperty('--base-w', `${DESIGN_BASE_W}px`);
   document.documentElement.style.setProperty('--base-h', `${DESIGN_BASE_H}px`);
