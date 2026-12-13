@@ -1856,10 +1856,12 @@ html, body, #viewportStage, .viewport-stage {
   right: auto !important;
   transform: none !important;
 }
-/* Keep the original 360px composition scale and coordinates. */
+/* Items inherit the global proportional stage scale. Do not counter-scale
+   Slide 3: narrow phones must render the composition smaller, using the same
+   360px Infinix reference canvas and original item coordinates. */
 #slide3 .slide3-container {
-  transform: scale(var(--slide3-fit-scale, 1)) !important;
-  transform-origin: center top !important;
+  transform: none !important;
+  transform-origin: top left !important;
 }
 </style>
 </head>
@@ -2124,20 +2126,16 @@ function applyProportionalStageScale() {
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // SLIDE 3 ONLY: preserve the original 360px design size on shorter/narrower
-  // phones. The global stage is scaled to fit the viewport, so counter-scale
-  // only Slide 3 by the reciprocal stage factor. Its original coordinates and
-  // proportions remain unchanged; horizontal overhang may extend past the
-  // phone edges as requested. The vertical composition returns to the same
-  // logical size/scroll extent as the Infinix Hot 40 Pro reference canvas.
-  const slide3FitScale = stageScale > 0 ? 1 / stageScale : 1;
+  // SLIDE 3 ONLY: use the same proportional stage scale as every other slide.
+  // 360px is the reference design width (Infinix Hot 40 Pro). On narrower
+  // phones, items naturally scale down with the stage instead of being
+  // counter-scaled back to an oversized 360px composition. The clipping window
+  // tracks the real viewport width, centered on the original design canvas.
   const slide3LogicalViewportWidth = rawWidth / Math.max(stageScale, 0.0001);
   const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
-  const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
-  document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3FitScale));
+  document.documentElement.style.setProperty('--slide3-fit-scale', '1');
   document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
   document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
-  document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
 
   // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
   // viewport yang tetap full-bleed; tidak ada item yang dipotong.
