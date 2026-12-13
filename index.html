@@ -1868,6 +1868,15 @@ html, body, #viewportStage, .viewport-stage {
   transform-origin: top left !important;
 }
 
+/* SLIDE 7: same Infinix 360x732 reference canvas and centered COVER behavior
+   as Slide 3. The whole slide scales as one composition; its inner animations
+   and relative element positions remain untouched. */
+#slide7 {
+  transform: translate3d(var(--slide7-x-compensation, 0px), var(--slide7-y-compensation, 0px), 0)
+             scale(var(--slide7-fit-scale, 1)) !important;
+  transform-origin: top left !important;
+}
+
 /* Camera shutter flash: viewport-level overlay, independent of design-canvas scale. */
 #viewportStage > #cameraFlash {
   position: absolute !important;
@@ -2157,13 +2166,19 @@ function applyProportionalStageScale() {
   // Slide 3 uses COVER scaling: fill both width and height on larger/taller
   // screens. Any excess is cropped equally at the left/right, never shown as
   // empty top/bottom bands. Other slides retain the original global FIT scale.
-  const slide3CoverScale = Math.max(scaleX, scaleY);
-  const slide3FitScale = slide3CoverScale / Math.max(stageScale, 0.0001);
-  const slide3HorizontalCrop = (DESIGN_BASE_W * slide3FitScale - DESIGN_BASE_W) / 2;
-  const slide3VerticalCompensation = -stageOffsetY / Math.max(stageScale, 0.0001);
-  document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3FitScale));
-  document.documentElement.style.setProperty('--slide3-x-compensation', `${-slide3HorizontalCrop}px`);
-  document.documentElement.style.setProperty('--slide3-y-compensation', `${slide3VerticalCompensation}px`);
+  const coverScale = Math.max(scaleX, scaleY);
+  const localCoverScale = coverScale / Math.max(stageScale, 0.0001);
+  // Center the cover-scaled 360x732 canvas in both axes. Depending on the
+  // device aspect ratio, the excess is cropped evenly on the opposing edges;
+  // this avoids empty bands without distorting the original composition.
+  const coverOffsetX = (rawWidth - DESIGN_BASE_W * coverScale) / (2 * Math.max(stageScale, 0.0001));
+  const coverOffsetY = (rawHeight - DESIGN_BASE_H * coverScale) / (2 * Math.max(stageScale, 0.0001));
+  document.documentElement.style.setProperty('--slide3-fit-scale', String(localCoverScale));
+  document.documentElement.style.setProperty('--slide3-x-compensation', `${coverOffsetX}px`);
+  document.documentElement.style.setProperty('--slide3-y-compensation', `${coverOffsetY}px`);
+  document.documentElement.style.setProperty('--slide7-fit-scale', String(localCoverScale));
+  document.documentElement.style.setProperty('--slide7-x-compensation', `${coverOffsetX}px`);
+  document.documentElement.style.setProperty('--slide7-y-compensation', `${coverOffsetY}px`);
   document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
   document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
   document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
@@ -2283,7 +2298,7 @@ function syncResponsiveItemGroups() {
     // satu komposisi tengah. Jangan pernah memberi translasi kiri/kanan.
     // Reset hanya properti responsive translate; transform/animasi asli item
     // tetap utuh sehingga posisi dan interaksi puzzle tidak berubah.
-    if (slide.id === 'slide3') {
+    if (slide.id === 'slide3' || slide.id === 'slide7') {
       roots.forEach(el => {
         if (!responsiveGroupOriginalTranslate.has(el)) {
           responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
