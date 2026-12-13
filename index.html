@@ -1902,6 +1902,13 @@ html, body, #viewportStage, .viewport-stage {
   overflow: hidden !important;
   max-height: 100dvh !important;
 }
+#slide3.unlocked {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  max-height: 100dvh !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
 </style>
 </head>
 <body>
@@ -2155,12 +2162,12 @@ function applyProportionalStageScale() {
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
   stageViewportWidth = rawWidth;
 
-  // CONTENT FIT: item memakai satu skala seragam agar seluruh komposisi muat.
-  // Background tetap berada pada layer viewport terpisah dan boleh memakai COVER.
-  // Dengan demikian item/tombol tidak ikut terpotong pada layar yang lebih kecil.
+  // VIEWPORT COVER: isi seluruh viewport tanpa pita kosong di tepi.
+  // Layar lebih pendek akan memangkas bagian vertikal berlebih; layar lebih
+  // tinggi akan memangkas sisi horizontal secara seimbang. Rasio elemen tetap.
   const scaleX = rawWidth / DESIGN_BASE_W;
   const scaleY = rawHeight / DESIGN_BASE_H;
-  const scale = Math.min(scaleX, scaleY);
+  const scale = Math.max(scaleX, scaleY);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
@@ -2183,19 +2190,11 @@ function applyProportionalStageScale() {
   // On taller phones, do NOT enlarge the composition to fill the extra height:
   // keep the original proportions and trim the visible slide length instead.
   // This prevents extra bands/content from appearing at the top or bottom.
-  const coverScale = scaleX;
-  const localCoverScale = coverScale / Math.max(stageScale, 0.0001);
-  // Keep the composition centered horizontally and anchored to the top edge.
-  // Extra device height is clipped by the viewport; it is never used to stretch
-  // or vertically enlarge the design.
-  // Hitung posisi kompensasi relatif terhadap transform global sliderContainer.
-  // Dengan begitu titik tengah kanvas desain (360 x 732) tepat berimpit dengan
-  // titik tengah viewport, bukan terdorong oleh offset FIT global.
-  const safeStageScale = Math.max(stageScale, 0.0001);
-  const coverOffsetX = (
-    (rawWidth - DESIGN_BASE_W * coverScale) / 2 - stageOffsetX
-  ) / safeStageScale;
-  const coverOffsetY = -stageOffsetY / safeStageScale;
+  // Slide 3 & 7 ikut skala COVER global satu kali saja. Tidak ada transform
+  // tambahan pada wrapper slide agar elemen tidak bergeser atau membesar dua kali.
+  const localCoverScale = 1;
+  const coverOffsetX = 0;
+  const coverOffsetY = 0;
   document.documentElement.style.setProperty('--slide3-fit-scale', String(localCoverScale));
   document.documentElement.style.setProperty('--slide3-x-compensation', `${coverOffsetX}px`);
   document.documentElement.style.setProperty('--slide3-y-compensation', `${coverOffsetY}px`);
