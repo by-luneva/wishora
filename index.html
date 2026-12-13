@@ -1768,22 +1768,6 @@ html, body, #viewportStage, .viewport-stage {
 .stage-scale-box { width: 100% !important; height: 100% !important; overflow: visible !important; }
 .slider-container { overflow: visible !important; }
 
-/* SLIDE 3 ONLY: expand its logical canvas to the available viewport width. */
-
-/* SLIDE 3 ONLY: full-width active content area; other slides remain unchanged. */
-#slide3 {
-  overflow-x: visible !important;
-  overflow-y: hidden;
-}
-#slide3 .slide3-container,
-#slide3 .slide3-items-area {
-  width: var(--slide3-logical-width, 360px) !important;
-  max-width: none !important;
-}
-#slide3 .slide3-container {
-  min-width: var(--slide3-logical-width, 360px) !important;
-}
-
 </style>
 </head>
 <body>
@@ -2069,17 +2053,6 @@ function applyProportionalStageScale() {
     container.style.transform = `translate3d(${stageOffsetX}px, ${stageOffsetY}px, 0) scale(${stageScale})`;
     container.style.transformOrigin = 'top left';
   }
-
-  // Slide 3 saja: lebarkan area logis mengikuti lebar viewport setelah skala FIT.
-  // Tinggi, skala gambar, background, dan semua slide lain tidak disentuh.
-  const slide3 = document.getElementById('slide3');
-  if (slide3) {
-    const slide3LogicalWidth = rawWidth / stageScale;
-    const slide3LogicalLeft = (DESIGN_BASE_W - slide3LogicalWidth) / 2;
-    slide3.style.width = `${slide3LogicalWidth}px`;
-    slide3.style.left = `${slide3LogicalLeft}px`;
-    slide3.style.setProperty('--slide3-logical-width', `${slide3LogicalWidth}px`);
-  }
 }
 
 // ============================================================================
@@ -2288,8 +2261,15 @@ function syncFullBleedSlideBackground() {
   if (activeSlide.id === 'slide3') {
     backgroundLayer.style.backgroundImage = "url('slide3_background.webp')";
     backgroundLayer.style.backgroundPosition = 'center center';
+    // Slide 3 only: use the original image aspect ratio (never stretch).
+    // COVER fills the viewport; any crop follows the viewport aspect ratio.
+    // The background layer spans the viewport; item layer remains untouched.
     backgroundLayer.style.backgroundSize = 'cover';
     backgroundLayer.style.backgroundRepeat = 'no-repeat';
+    backgroundLayer.style.width = '100vw';
+    backgroundLayer.style.height = '100dvh';
+    backgroundLayer.style.left = '0';
+    backgroundLayer.style.top = '0';
     backgroundLayer.style.backgroundColor = 'transparent';
     activeSlide.style.backgroundImage = 'none';
     activeSlide.style.backgroundColor = 'transparent';
