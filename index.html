@@ -1821,32 +1821,54 @@ html, body, #viewportStage, .viewport-stage {
 
 
 
-/* SLIDE 3 ONLY — outer container and items-area reach both device edges.
-   The visual groups remain on the original centered 360px design canvas,
-   preserving every item's original coordinates, dimensions and behavior. */
-#slide3 .slide3-container {
-  width: calc(100vw / var(--stage-scale, 1)) !important;
-  min-width: 0 !important;
+/* SLIDE 3 ONLY — expand the slide's horizontal clipping window enough to
+   contain the original left/right flower overhang. Keep the 360px design
+   canvas centered inside it, so every item retains its original coordinates,
+   dimensions, transforms, animation and interaction. Vertical scrolling stays
+   on #slide3 when it is unlocked. */
+#slide3 {
+  width: 150% !important;
+  min-width: 150% !important;
   max-width: none !important;
-  left: calc((360px - (100vw / var(--stage-scale, 1))) / 2) !important;
+  left: -25% !important;
+  right: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+}
+#slide3.unlocked {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+#slide3 .slide3-container {
+  width: 66.6666667% !important;
+  min-width: 66.6666667% !important;
+  max-width: 66.6666667% !important;
+  left: 16.6666667% !important;
+  right: auto !important;
 }
 #slide3 .slide3-items-area {
-  width: calc(100vw / var(--stage-scale, 1)) !important;
-  min-width: 0 !important;
-  max-width: none !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
   left: 0 !important;
   right: auto !important;
   transform: none !important;
 }
-/* Keep both item groups at their original 360px width and centered position. */
+/* Both visual groups remain exactly on the original 360px design canvas. */
 #slide3 .slide3-items-area > .group-atas,
 #slide3 .slide3-items-area > .group-bawah {
-  width: 360px !important;
-  min-width: 360px !important;
-  max-width: 360px !important;
-  left: 50% !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  left: 0 !important;
   right: auto !important;
-  transform: translateX(-50%) !important;
+  transform: none !important;
+}
+/* Fit the entire Slide 3 composition on narrow phones without changing
+   individual item coordinates, dimensions, or transforms. Other slides are untouched. */
+#slide3 .slide3-container {
+  transform: scale(var(--slide3-fit-scale, 1)) !important;
+  transform-origin: center top !important;
 }
 </style>
 </head>
@@ -2110,6 +2132,18 @@ function applyProportionalStageScale() {
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
+
+  // SLIDE 3 ONLY: fit the complete original horizontal composition, including
+  // the two decorations that intentionally extend beyond the 360px canvas.
+  // The content remains centered; this factor scales the whole Slide 3 group
+  // uniformly, preserving every item's relative position and proportions.
+  const slide3SafeWidth = Math.max(1, rawWidth - 16); // 8px breathing room per side
+  const slide3OriginalVisualWidth = 540; // from x=-25% through x=125% of 360px
+  const slide3FitScale = Math.min(
+    1,
+    slide3SafeWidth / (slide3OriginalVisualWidth * stageScale)
+  );
+  document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3FitScale));
 
   // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
   // viewport yang tetap full-bleed; tidak ada item yang dipotong.
