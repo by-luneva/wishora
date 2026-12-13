@@ -2349,13 +2349,18 @@ function syncFullBleedSlideBackground() {
   backgroundLayer.style.top = '0';
   backgroundLayer.style.zIndex = '0';
 
-  // Slide 3 menggunakan aset background aslinya pada layer viewport. Rasio
-  // gambar dipertahankan; hanya background yang boleh ter-crop oleh cover.
+  // Slide 3: background mengikuti perilaku SOURCE ASLI, bukan cover.
+  // Aset dirender selebar viewport (100vw), tinggi otomatis mengikuti rasio
+  // intrinsik, lalu diulang vertikal seperti aturan asli:
+  // url('slide3_background.webp') top center / 100% auto repeat-y.
+  // Kanvas item tetap memakai skala/koordinat desain 360x732; tidak ada
+  // perubahan ukuran, posisi, atau translasi item puzzle.
   if (activeSlide.id === 'slide3') {
     backgroundLayer.style.backgroundImage = "url('slide3_background.webp')";
     backgroundLayer.style.backgroundColor = 'transparent';
-    backgroundLayer.style.backgroundSize = 'cover';
-    backgroundLayer.style.backgroundPosition = 'center center';
+    backgroundLayer.style.backgroundSize = '100vw auto';
+    backgroundLayer.style.backgroundPosition = 'top center';
+    backgroundLayer.style.backgroundRepeat = 'repeat-y';
   }
 
   // Latar pada slide dinonaktifkan hanya sebagai duplikasi visual; seluruh
