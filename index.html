@@ -2133,16 +2133,13 @@ function applyProportionalStageScale() {
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // SLIDE 3 ONLY: fit the complete original horizontal composition, including
-  // the two decorations that intentionally extend beyond the 360px canvas.
-  // The content remains centered; this factor scales the whole Slide 3 group
-  // uniformly, preserving every item's relative position and proportions.
-  const slide3SafeWidth = Math.max(1, rawWidth - 16); // 8px breathing room per side
-  const slide3OriginalVisualWidth = 540; // from x=-25% through x=125% of 360px
-  const slide3FitScale = Math.min(
-    1,
-    slide3SafeWidth / (slide3OriginalVisualWidth * stageScale)
-  );
+  // SLIDE 3 ONLY: preserve the original 360px design size on shorter/narrower
+  // phones. The global stage is scaled to fit the viewport, so counter-scale
+  // only Slide 3 by the reciprocal stage factor. Its original coordinates and
+  // proportions remain unchanged; horizontal overhang may extend past the
+  // phone edges as requested. The vertical composition returns to the same
+  // logical size/scroll extent as the Infinix Hot 40 Pro reference canvas.
+  const slide3FitScale = stageScale > 0 ? 1 / stageScale : 1;
   document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3FitScale));
 
   // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
