@@ -364,6 +364,21 @@ html.is-tab-hidden .slide *::after {
   overscroll-behavior-y: contain;
   touch-action: pan-y;
 }
+/* HILANGKAN GARIS/SCROLLBAR TEPI SLIDE 3 TANPA MENGUBAH KOMPOSISI.
+   Area tetap bisa digulir vertikal; posisi, ukuran item, dan background asli
+   tidak disentuh. Scrollbar hanya disembunyikan dari tampilan. */
+#slide3,
+#slide3 * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+#slide3::-webkit-scrollbar,
+#slide3 *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+  background: transparent !important;
+}
 #slide3.s3-exit-to-s4 {
   opacity: 0;
   transform: translate3d(0, -10px, 0);
