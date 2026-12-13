@@ -1821,9 +1821,9 @@ html, body, #viewportStage, .viewport-stage {
 
 
 
-/* SLIDE 3 ONLY — widen the outer container to the device viewport.
-   Keep the inner 360px design canvas centered so every item retains its
-   original coordinates, dimensions, transforms, and interactions. */
+/* SLIDE 3 ONLY — outer container and items-area reach both device edges.
+   The visual groups remain on the original centered 360px design canvas,
+   preserving every item's original coordinates, dimensions and behavior. */
 #slide3 .slide3-container {
   width: calc(100vw / var(--stage-scale, 1)) !important;
   min-width: 0 !important;
@@ -1831,6 +1831,16 @@ html, body, #viewportStage, .viewport-stage {
   left: calc((360px - (100vw / var(--stage-scale, 1))) / 2) !important;
 }
 #slide3 .slide3-items-area {
+  width: calc(100vw / var(--stage-scale, 1)) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  left: 0 !important;
+  right: auto !important;
+  transform: none !important;
+}
+/* Keep both item groups at their original 360px width and centered position. */
+#slide3 .slide3-items-area > .group-atas,
+#slide3 .slide3-items-area > .group-bawah {
   width: 360px !important;
   min-width: 360px !important;
   max-width: 360px !important;
