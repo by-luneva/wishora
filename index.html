@@ -620,6 +620,23 @@ html.is-tab-hidden .slide *::after {
 .item3-3, .item3-3-2 { position: absolute; top: 43%; width: 70%; z-index: 3; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .16)); }
 .item3-3 { left: -25%; }
 .item3-3-2 { left: 55%; }
+
+/* Slide 3 only: keep both item3 decorations at their exact original size
+   and coordinates, but paint them above any side-rail/decorative overlay. */
+#slide3 .group-bawah {
+  overflow: visible !important;
+  isolation: auto;
+}
+#slide3 .group-bawah .item3-3,
+#slide3 .group-bawah .item3-3-2 {
+  z-index: 80 !important;
+  position: absolute;
+  pointer-events: none;
+}
+#slide3 .group-bawah::before,
+#slide3 .group-bawah::after {
+  pointer-events: none !important;
+}
 .item3-5 { position: absolute; top: 9%; left: 58%; width: 44%; z-index: 3; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .18)); }
 .item3-6 {
   position: absolute;
