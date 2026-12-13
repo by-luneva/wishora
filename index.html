@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffbccb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Happy Birthday Web</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1570,15 +1573,19 @@ html.is-tab-hidden .slide *::after {
    ============================================================================ */
 .flower-curtain-overlay {
   display: block;
-  position: absolute;
+  position: fixed;
   inset: 0;
-  width: 100vw;
+  width: 100%;
+  height: 100%;
   height: 100dvh;
-  z-index: 9100;
+  z-index: 2147483000;
   pointer-events: none;
   overflow: hidden;
   visibility: hidden;
+  opacity: 1;
+  background: transparent;
   contain: layout paint style;
+  isolation: isolate;
 }
 .flower-curtain-overlay.is-active { display: block; visibility: visible; pointer-events: none; }
 .flower-curtain-layer {
@@ -1887,6 +1894,8 @@ html, body, #viewportStage, .viewport-stage {
 /* Keep the viewport as the only crop boundary. Slide 3 retains its native
    unlocked vertical scroll; Slide 7 remains clipped to its slide viewport. */
 #slide7 { overflow: hidden !important; }
+
+
 </style>
 </head>
 <body>
@@ -1916,7 +1925,7 @@ html, body, #viewportStage, .viewport-stage {
      MAIN STAGE (100% FULL VIEWPORT EDGE-TO-EDGE PROPORTIONAL AREA SCALING)
      ========================================================================== -->
 <div class="viewport-stage" id="viewportStage">
-  <div class="viewport-background" id="viewportBackground" aria-hidden="true"></div>
+<div class="viewport-background" id="viewportBackground" aria-hidden="true"></div>
   <div class="stage-scale-box" id="stageScaleBox">
     <div class="slider-container" id="sliderContainer">
       <div id="cameraFlash" aria-hidden="true"></div>
@@ -4096,7 +4105,7 @@ const FLOWER_STAGGERED_GRID = (() => {
   return nodes;
 })();
 
-const FLOWER_POOL_SIZE = FLOWER_STAGGERED_GRID.length;
+const FLOWER_POOL_SIZE = 144; // 96 cover flowers + 48 reusable rain flowers
 let semburanLightUrls = [...SEMBURAN_SOURCES];
 let flowerOverlayEl = null;
 let flowerLayerEl = null;
@@ -4104,6 +4113,7 @@ let flowerPoolItems = [];
 let flowerMidTimer = null;
 let flowerFadeTimer = null;
 let flowerCleanupTimer = null;
+let flowerSpawnTimers = new Set();
 let flowerTransitionActive = false;
 
 function downscaleImageToLightTexture(img, fallbackSrc) {
@@ -4146,8 +4156,11 @@ function downscaleImageToLightTexture(img, fallbackSrc) {
 
 function promoteFlowerCurtainToViewport() {
   const overlay = document.getElementById('flowerCurtainOverlay');
-  const stage = document.getElementById('viewportStage');
-  if (overlay && stage && overlay.parentElement !== stage) stage.appendChild(overlay);
+  // A direct body child avoids transformed/clipped design-canvas ancestors.
+  // The overlay's fixed inset therefore tracks the actual browser viewport.
+  if (overlay && document.body && overlay.parentElement !== document.body) {
+    document.body.appendChild(overlay);
+  }
 }
 
 function initFlowerCurtainPool() {
@@ -4196,6 +4209,8 @@ function cleanupFlowerCurtainTransition() {
   clearTimeout(flowerMidTimer);
   clearTimeout(flowerFadeTimer);
   clearTimeout(flowerCleanupTimer);
+  flowerSpawnTimers.forEach((timer) => clearTimeout(timer));
+  flowerSpawnTimers.clear();
   flowerMidTimer = flowerFadeTimer = flowerCleanupTimer = null;
   flowerTransitionActive = false;
 
@@ -4216,94 +4231,203 @@ function cleanupFlowerCurtainTransition() {
   }
 
   if (flowerOverlayEl) {
+    flowerOverlayEl.getAnimations?.().forEach((anim) => anim.cancel());
     flowerOverlayEl.classList.remove('is-active');
+    flowerOverlayEl.style.opacity = '1';
+    flowerOverlayEl.style.width = '';
+    flowerOverlayEl.style.height = '';
+    flowerOverlayEl.style.inset = '';
+    flowerOverlayEl.style.background = '';
+    flowerOverlayEl.style.backgroundColor = '';
     flowerOverlayEl.style.willChange = 'auto';
   }
 }
 
 function playFlowerBlanketTransition(onMidpoint) {
   initFlowerCurtainPool();
-  if (!flowerOverlayEl || !flowerLayerEl || !flowerPoolItems.length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (!flowerOverlayEl || !flowerLayerEl || flowerPoolItems.length < 120 ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     onMidpoint?.();
     return;
   }
 
   cleanupFlowerCurtainTransition();
   flowerTransitionActive = true;
+  promoteFlowerCurtainToViewport();
 
-  // Curtain coordinates use the live viewport, not the 360x732 design canvas.
-  // This keeps the original stagger/timing while covering the complete screen.
   const vv = window.visualViewport;
-  const stageW = Math.max(1, vv && vv.width > 0 ? vv.width : window.innerWidth);
-  const stageH = Math.max(1, vv && vv.height > 0 ? vv.height : window.innerHeight);
-  const centerX = stageW * 0.5;
-  const centerY = stageH * 0.5;
-  const baseFlowerSize = Math.max(stageW * 0.34, stageH * 0.20);
-  const maxDist = Math.hypot(stageW * 0.58, stageH * 0.56) || 1;
+  const vw = Math.max(1, vv?.width || window.innerWidth || document.documentElement.clientWidth);
+  const vh = Math.max(1, vv?.height || window.innerHeight || document.documentElement.clientHeight);
+  const coverCount = 96;
+  const coverAt = 1550;
+  const rainEaseDuration = 850;
+  const finalDrain = 1650;
+  const states = flowerPoolItems.map(() => ({ busy: false, stopped: false }));
+  const startedAt = performance.now();
+  let phase = 'build';
+  let easeAt = 0;
+  let coverRemaining = coverCount;
+  let rainRemaining = 0;
+  let drainStarted = false;
+  let cleanupScheduled = false;
 
-  const placements = flowerPoolItems.map((poolItem) => {
-    const px = poolItem.grid.rx * stageW;
-    const py = poolItem.grid.ry * stageH;
-    const dist = poolItem.grid.isCenter ? 0 : Math.hypot(px - centerX, py - centerY);
-    return { poolItem, px, py, dist };
-  }).sort((a, b) => a.dist - b.dist);
-
-  flowerLayerEl.style.opacity = '1';
-  flowerLayerEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
-  flowerLayerEl.style.willChange = 'transform, opacity';
-  flowerOverlayEl.classList.add('is-active');
-
-  const bloomDuration = 380;
-  const maxStagger = 470;
-
-  for (let i = 0; i < placements.length; i++) {
-    const { poolItem, px, py, dist } = placements[i];
-    const el = poolItem.el;
-    const size = baseFlowerSize * poolItem.sizeMult;
-    const tx = (px - size * 0.5).toFixed(1);
-    const ty = (py - size * 0.5).toFixed(1);
-    const delay = i === 0 ? 0 : Math.min(maxStagger, Math.round(Math.min(1, dist / maxDist) * maxStagger));
-    const rotStart = poolItem.rotStart.toFixed(1);
-    const rotMid = ((poolItem.rotStart + poolItem.rotEnd) * 0.5).toFixed(1);
-    const rotEnd = poolItem.rotEnd.toFixed(1);
-
-    el.style.width = `${size.toFixed(1)}px`;
-    el.style.height = `${size.toFixed(1)}px`;
-    el.style.zIndex = String(10 + i);
-    el.style.visibility = 'visible';
-    el.style.opacity = '0';
-    el.style.willChange = 'transform, opacity';
-    el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(0) rotate(${rotStart}deg)`;
-
-    el.animate(
-      [
-        { opacity: 0, transform: `translate3d(${tx}px, ${ty}px, 0) scale(0) rotate(${rotStart}deg)` },
-        { opacity: 1, offset: 0.45, transform: `translate3d(${tx}px, ${ty}px, 0) scale(0.68) rotate(${rotMid}deg)` },
-        { opacity: 1, transform: `translate3d(${tx}px, ${ty}px, 0) scale(1) rotate(${rotEnd}deg)` }
-      ],
-      { duration: bloomDuration, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
-    );
+  function maybeFinishNaturally() {
+    if (phase !== 'drain' || coverRemaining > 0 || rainRemaining > 0 || cleanupScheduled) return;
+    cleanupScheduled = true;
+    // Every sprite has completed its own downward trajectory and exited below the viewport.
+    cleanupFlowerCurtainTransition();
   }
 
+  flowerOverlayEl.style.position = 'fixed';
+  flowerOverlayEl.style.inset = '0';
+  flowerOverlayEl.style.width = '100vw';
+  flowerOverlayEl.style.height = '100dvh';
+  flowerOverlayEl.style.background = 'transparent';
+  flowerOverlayEl.style.backgroundColor = 'transparent';
+  flowerOverlayEl.style.opacity = '1';
+  flowerOverlayEl.style.pointerEvents = 'none';
+  flowerOverlayEl.classList.add('is-active');
+  flowerLayerEl.style.opacity = '1';
+  flowerLayerEl.style.transform = 'translate3d(0,0,0)';
+  flowerLayerEl.style.willChange = 'transform';
+
+  const rand = (i, salt) => {
+    const n = Math.sin((i + 1) * (12.9898 + salt * 7.13) + salt * 31.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+
+  // Each cover flower keeps falling through its assigned coverage cell at
+  // coverAt; it never pauses or parks in the middle of the viewport.
+  const cols = 8, rows = 12;
+  const cellW = vw / cols, cellH = vh / rows;
+  const coverSize = Math.max(cellW * 1.95, cellH * 1.95);
+  const coverAnimations = [];
+  for (let i = 0; i < coverCount; i++) {
+    const row = Math.floor(i / cols), col = i % cols;
+    const item = flowerPoolItems[i], el = item.el;
+    const xCenter = (col + 0.5) * cellW + (rand(i, 1) - 0.5) * cellW * 0.12;
+    const yTarget = (row + 0.5) * cellH + (rand(i, 2) - 0.5) * cellH * 0.10;
+    const startDelay = 100 + rand(i, 3) * 700;
+    const fraction = 0.48 + rand(i, 4) * 0.30;
+    // Coverage arrivals are deliberately spread across a short window so
+    // flowers do not all cross their coverage cells on the same frame.
+    const targetAt = coverAt + (rand(i, 14) - 0.5) * 180;
+    const duration = Math.max(500, (targetAt - startDelay) / fraction);
+    const yStart = -coverSize - rand(i, 5) * 120;
+    const yEnd = yStart + (yTarget - yStart) / fraction;
+    const size = coverSize * (0.96 + rand(i, 6) * 0.10);
+    const rotation = (rand(i, 7) - 0.5) * 100;
+    const sway = (rand(i, 8) - 0.5) * Math.min(42, cellW * 0.16);
+    const sway2 = (rand(i, 11) - 0.5) * Math.min(48, cellW * 0.18);
+    const sway3 = (rand(i, 12) - 0.5) * Math.min(38, cellW * 0.14);
+    const turn = (rand(i, 13) - 0.5) * 150;
+    el.getAnimations?.().forEach(a => a.cancel());
+    el.style.width = `${size}px`; el.style.height = `${size}px`;
+    el.style.zIndex = String(100 + i);
+    el.style.visibility = 'visible'; el.style.opacity = '1'; el.style.willChange = 'transform';
+    const midY1 = yStart + (yEnd - yStart) * 0.30;
+    const midY2 = yStart + (yEnd - yStart) * 0.68;
+    const anim = el.animate([
+      { transform: `translate3d(${xCenter - size / 2 - sway}px, ${yStart}px, 0) rotate(${rotation}deg)` },
+      { transform: `translate3d(${xCenter - size / 2 + sway2}px, ${midY1}px, 0) rotate(${rotation + turn * 0.42}deg)`, offset: 0.30 },
+      { transform: `translate3d(${xCenter - size / 2 - sway3}px, ${midY2}px, 0) rotate(${rotation - turn * 0.28}deg)`, offset: 0.68 },
+      { transform: `translate3d(${xCenter - size / 2 + sway}px, ${yEnd}px, 0) rotate(${rotation + turn}deg)` }
+    ], { duration, delay: startDelay, easing: 'linear', fill: 'forwards' });
+    coverAnimations.push({ el, anim, size, xCenter, yTarget, rotation });
+    states[i].busy = true;
+    anim.onfinish = () => {
+      states[i].busy = false;
+      states[i].stopped = true;
+      coverRemaining = Math.max(0, coverRemaining - 1);
+      el.style.visibility = 'hidden';
+      el.style.opacity = '0';
+      el.style.willChange = 'auto';
+      maybeFinishNaturally();
+    };
+  }
+
+  // The remaining 48 sprites form a continuously recycled, independently
+  // timed rain stream. Intensity rises by shortening spawn gaps, not by
+  // synchronizing or accelerating all flowers together.
+  function spawnRain(i, cycle = 0) {
+    const item = flowerPoolItems[i], state = states[i];
+    if (!item || state.busy || state.stopped || !flowerTransitionActive || phase === 'drain') return;
+    const elapsed = performance.now() - startedAt;
+    const build = Math.min(1, elapsed / coverAt);
+    const easing = phase === 'ease' ? Math.max(0, 1 - (performance.now() - easeAt) / rainEaseDuration) : 1;
+    // Fresh per-cycle randomness prevents pooled sprites from repeating a
+    // recognizable synchronized pattern on each reuse.
+    const r1 = Math.random(), r2 = Math.random(), r3 = Math.random();
+    const size = Math.max(38, Math.min(104, vw * (0.12 + r1 * 0.08)));
+    const x = r1 * Math.max(0, vw - size);
+    const sway = (r2 - 0.5) * Math.min(78, vw * 0.14);
+    const swayA = (Math.random() - 0.5) * Math.min(92, vw * 0.16);
+    const swayB = (Math.random() - 0.5) * Math.min(72, vw * 0.13);
+    const duration = 1320 + r3 * 760;
+    const rotation = (Math.random() - 0.5) * 220;
+    const spin = (Math.random() - 0.5) * 300;
+    const el = item.el;
+    state.busy = true;
+    rainRemaining++;
+    el.getAnimations?.().forEach(a => a.cancel());
+    el.style.width = `${size}px`; el.style.height = `${size}px`;
+    el.style.zIndex = String(30 + i);
+    el.style.visibility = 'visible'; el.style.opacity = '1'; el.style.willChange = 'transform';
+    const anim = el.animate([
+      { transform: `translate3d(${x}px, ${-size - 35}px, 0) rotate(${rotation}deg)` },
+      { transform: `translate3d(${x + swayA}px, ${vh * 0.29}px, 0) rotate(${rotation + spin * 0.28}deg)`, offset: 0.29 },
+      { transform: `translate3d(${x + swayB}px, ${vh * 0.66}px, 0) rotate(${rotation - spin * 0.22}deg)`, offset: 0.66 },
+      { transform: `translate3d(${x + sway}px, ${vh + size + 45}px, 0) rotate(${rotation + spin}deg)` }
+    ], { duration, easing: 'linear', fill: 'forwards' });
+    anim.onfinish = () => {
+      state.busy = false;
+      rainRemaining = Math.max(0, rainRemaining - 1);
+      el.style.visibility = 'hidden'; el.style.opacity = '0'; el.style.willChange = 'auto';
+      if (!flowerTransitionActive || phase === 'drain') { state.stopped = true; maybeFinishNaturally(); return; }
+      const currentEase = phase === 'ease' ? Math.max(0, 1 - (performance.now() - easeAt) / rainEaseDuration) : 1;
+      const baseGap = phase === 'build' ? 150 - build * 105 : 42;
+      const gap = Math.max(24, baseGap + r2 * 85 + (1 - currentEase) * 260);
+      const timer = setTimeout(() => { flowerSpawnTimers.delete(timer); spawnRain(i, cycle + 1); }, gap);
+      flowerSpawnTimers.add(timer);
+    };
+  }
+
+  for (let i = coverCount; i < flowerPoolItems.length; i++) {
+    const timer = setTimeout(() => {
+      flowerSpawnTimers.delete(timer);
+      spawnRain(i, 0);
+    }, 40 + rand(i, 20) * 600);
+    flowerSpawnTimers.add(timer);
+  }
+
+  // At this checkpoint all 96 moving flowers cross the 8x12 overlapping
+  // coverage lattice. The slide changes only after that full-viewport pass.
   flowerMidTimer = setTimeout(() => {
     flowerMidTimer = null;
-    for (let i = 0; i < flowerPoolItems.length; i++) flowerPoolItems[i].el.style.willChange = 'auto';
+    phase = 'peak';
     onMidpoint?.();
-  }, 860);
+    flowerFadeTimer = setTimeout(() => {
+      flowerFadeTimer = null;
+      phase = 'ease';
+      easeAt = performance.now();
+      flowerCleanupTimer = setTimeout(() => {
+        flowerCleanupTimer = null;
+        phase = 'drain';
+        drainStarted = true;
+        // Stop only future spawns. Every flower already in flight continues
+        // on its own animation until it exits below the viewport.
+        flowerSpawnTimers.forEach(timer => clearTimeout(timer));
+        flowerSpawnTimers.clear();
+        flowerPoolItems.slice(coverCount).forEach((item, j) => {
+          if (!states[coverCount + j].busy) states[coverCount + j].stopped = true;
+        });
+        maybeFinishNaturally();
+      }, rainEaseDuration);
+    }, 180);
+  }, coverAt + 190);
 
-  flowerFadeTimer = setTimeout(() => {
-    flowerFadeTimer = null;
-    const layerAnim = flowerLayerEl.animate(
-      [
-        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
-        { opacity: 0, transform: 'translate3d(0, 0, 0) scale(1.06)' }
-      ],
-      { duration: 580, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-    );
-    layerAnim.onfinish = cleanupFlowerCurtainTransition;
-  }, 920);
-
-  flowerCleanupTimer = setTimeout(cleanupFlowerCurtainTransition, 1505);
+  // No hard-stop timeout: cleanup is triggered only after every cover and
+  // in-flight rain sprite has naturally finished below the viewport.
 }
 
 // ============================================================================
@@ -4364,6 +4488,11 @@ function showSlide(index) {
 
 const nextSlide = () => { if (currentSlide < slides.length - 1) showSlide(currentSlide + 1); };
 window.nextSlide = nextSlide;
+
+// Browser chrome/fullscreen is intentionally left under browser control.
+// No automatic fullscreen request or page-level control is added: users can
+// use Chrome's own Install App / Add to Home Screen flow where supported.
+
 
 function initApp() {
   if (appInitialized) return;
