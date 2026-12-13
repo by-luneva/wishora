@@ -2124,7 +2124,7 @@ html, body, #viewportStage, .viewport-stage {
 
 <script>
 // ============================================================================
-// 0. DUAL-LAYER RESPONSIVE: BACKGROUND COVER + CONTENT FIT (MASTER: INFINIX HOT 40 PRO 360 x 732)
+// 0. DEVICE-INDEPENDENT PORTRAIT FIT (MASTER: INFINIX HOT 40 PRO 360 x 732)
 // ============================================================================
 const DESIGN_BASE_W = 360;
 const DESIGN_BASE_H = 732;
@@ -2149,15 +2149,20 @@ function applyProportionalStageScale() {
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
   stageViewportWidth = rawWidth;
 
-  // CONTAIN SCALE: seluruh kanvas desain 360 x 732 harus tetap terlihat utuh.
-  // Skala mengikuti dimensi yang paling membatasi (lebar ATAU tinggi), sehingga
-  // rasio pendek seperti 320 x 568 tidak memotong bagian atas/bawah slide.
-  // Sisa ruang pada rasio yang berbeda dibiarkan sebagai ruang latar viewport;
-  // kanvas tidak diregangkan agar proporsi elemen tetap sama dengan acuan Infinix.
-  // stageScale + offset yang sama tetap dipakai oleh pemetaan koordinat sentuhan.
-  const scaleX = rawWidth / DESIGN_BASE_W;
-  const scaleY = rawHeight / DESIGN_BASE_H;
-  const scale = Math.min(scaleX, scaleY);
+  // DEVICE-INDEPENDENT CONTAIN SCALE (master canvas: Infinix 360 x 732).
+  // Fit the complete portrait canvas inside the actual visible viewport. The
+  // limiting axis decides the scale: short phones are height-limited; wide
+  // phones/tablets/desktops are width- or height-limited as appropriate.
+  // This also keeps tablets and laptops in the same 360:732 portrait ratio.
+  // On a 360px-wide phone, extra height alone cannot enlarge the canvas without
+  // cropping its left/right edges; when extra width is available, the canvas
+  // grows proportionally until the available height becomes the limiting axis.
+  // Keep the same scale/offset for pointer-coordinate conversion below.
+  const availableWidth = Math.max(1, rawWidth);
+  const availableHeight = Math.max(1, rawHeight);
+  const scaleByWidth = availableWidth / DESIGN_BASE_W;
+  const scaleByHeight = availableHeight / DESIGN_BASE_H;
+  const scale = Math.min(scaleByWidth, scaleByHeight);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
