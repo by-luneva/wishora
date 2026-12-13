@@ -2149,14 +2149,15 @@ function applyProportionalStageScale() {
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
   stageViewportWidth = rawWidth;
 
-  // ONE VIEWPORT COVER SCALE:
-  // Gunakan satu skala seragam untuk seluruh kanvas 360 x 732. Rasio layar
-  // yang lebih lebar/tinggi dipenuhi dengan crop seimbang, bukan ruang kosong.
-  // Karena stageScale global ikut dipakai oleh pointer mapping, sentuhan puzzle
-  // tetap berada pada koordinat yang sama dengan elemen visual.
+  // CONTAIN SCALE: seluruh kanvas desain 360 x 732 harus tetap terlihat utuh.
+  // Skala mengikuti dimensi yang paling membatasi (lebar ATAU tinggi), sehingga
+  // rasio pendek seperti 320 x 568 tidak memotong bagian atas/bawah slide.
+  // Sisa ruang pada rasio yang berbeda dibiarkan sebagai ruang latar viewport;
+  // kanvas tidak diregangkan agar proporsi elemen tetap sama dengan acuan Infinix.
+  // stageScale + offset yang sama tetap dipakai oleh pemetaan koordinat sentuhan.
   const scaleX = rawWidth / DESIGN_BASE_W;
   const scaleY = rawHeight / DESIGN_BASE_H;
-  const scale = Math.max(scaleX, scaleY);
+  const scale = Math.min(scaleX, scaleY);
   stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
