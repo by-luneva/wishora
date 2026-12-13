@@ -2140,26 +2140,30 @@ function applyProportionalStageScale() {
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // Global slides keep the original FIT behavior. Slide 3 alone uses COVER:
-  // choose the larger width/height ratio so its artwork reaches all four
-  // viewport edges. The extra crop is split evenly, keeping the composition
-  // centered on both compact and large phones.
+  // SLIDE 3 ONLY: use the same proportional stage scale as every other slide.
+  // 360px is the reference design width (Infinix Hot 40 Pro). On narrower
+  // phones, items naturally scale down with the stage instead of being
+  // counter-scaled back to an oversized 360px composition. The clipping window
+  // tracks the real viewport width, centered on the original design canvas.
+  // Offset global dihitung lebih dulu agar kompensasi khusus Slide 3 selalu
+  // memakai ukuran viewport terbaru, bukan nilai resize sebelumnya.
   stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
   stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
-  const slide3CoverScale = Math.max(scaleX, scaleY);
-  const slide3LocalScale = slide3CoverScale / Math.max(stageScale, 0.0001);
-  const slide3ScreenLeft = (rawWidth - DESIGN_BASE_W * slide3CoverScale) / 2;
-  const slide3ScreenTop = (rawHeight - DESIGN_BASE_H * slide3CoverScale) / 2;
-  const slide3TranslateX = (slide3ScreenLeft - stageOffsetX) / Math.max(stageScale, 0.0001);
-  const slide3TranslateY = (slide3ScreenTop - stageOffsetY) / Math.max(stageScale, 0.0001);
   const slide3LogicalViewportWidth = rawWidth / Math.max(stageScale, 0.0001);
   const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
   const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
 
-  document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3LocalScale));
-  document.documentElement.style.setProperty('--slide3-x-compensation', `${slide3TranslateX}px`);
-  document.documentElement.style.setProperty('--slide3-y-compensation', `${slide3TranslateY}px`);
+  // Slide 3 uses COVER scaling: fill both width and height on larger/taller
+  // screens. Any excess is cropped equally at the left/right, never shown as
+  // empty top/bottom bands. Other slides retain the original global FIT scale.
+  const slide3CoverScale = Math.max(scaleX, scaleY);
+  const slide3FitScale = slide3CoverScale / Math.max(stageScale, 0.0001);
+  const slide3HorizontalCrop = (DESIGN_BASE_W * slide3FitScale - DESIGN_BASE_W) / 2;
+  const slide3VerticalCompensation = -stageOffsetY / Math.max(stageScale, 0.0001);
+  document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3FitScale));
+  document.documentElement.style.setProperty('--slide3-x-compensation', `${-slide3HorizontalCrop}px`);
+  document.documentElement.style.setProperty('--slide3-y-compensation', `${slide3VerticalCompensation}px`);
   document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
   document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
   document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
