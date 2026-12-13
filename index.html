@@ -1886,6 +1886,22 @@ html, body, #viewportStage, .viewport-stage {
   z-index: 99999 !important;
   pointer-events: none !important;
 }
+
+/* SLIDE 3 & 7: lock every direct responsive visual root to the centered group.
+   The viewport cover transform is applied to the slide wrapper only; individual
+   items must never receive left/right rail translation on wide screens. */
+#slide3 [data-responsive-group],
+#slide7 [data-responsive-group] {
+  translate: none !important;
+}
+
+/* SLIDE 3 & 7: trim excess vertical length on taller screens.
+   Preserve the 360x732 reference composition; never create an extra tail. */
+#slide3,
+#slide7 {
+  overflow: hidden !important;
+  max-height: 100dvh !important;
+}
 </style>
 </head>
 <body>
@@ -2163,16 +2179,23 @@ function applyProportionalStageScale() {
   const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
   const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
 
-  // Slide 3 uses COVER scaling: fill both width and height on larger/taller
-  // screens. Any excess is cropped equally at the left/right, never shown as
-  // empty top/bottom bands. Other slides retain the original global FIT scale.
-  const coverScale = Math.max(scaleX, scaleY);
+  // Slide 3 & 7: width is the only scaling reference (360px Infinix canvas).
+  // On taller phones, do NOT enlarge the composition to fill the extra height:
+  // keep the original proportions and trim the visible slide length instead.
+  // This prevents extra bands/content from appearing at the top or bottom.
+  const coverScale = scaleX;
   const localCoverScale = coverScale / Math.max(stageScale, 0.0001);
-  // Center the cover-scaled 360x732 canvas in both axes. Depending on the
-  // device aspect ratio, the excess is cropped evenly on the opposing edges;
-  // this avoids empty bands without distorting the original composition.
-  const coverOffsetX = (rawWidth - DESIGN_BASE_W * coverScale) / (2 * Math.max(stageScale, 0.0001));
-  const coverOffsetY = (rawHeight - DESIGN_BASE_H * coverScale) / (2 * Math.max(stageScale, 0.0001));
+  // Keep the composition centered horizontally and anchored to the top edge.
+  // Extra device height is clipped by the viewport; it is never used to stretch
+  // or vertically enlarge the design.
+  // Hitung posisi kompensasi relatif terhadap transform global sliderContainer.
+  // Dengan begitu titik tengah kanvas desain (360 x 732) tepat berimpit dengan
+  // titik tengah viewport, bukan terdorong oleh offset FIT global.
+  const safeStageScale = Math.max(stageScale, 0.0001);
+  const coverOffsetX = (
+    (rawWidth - DESIGN_BASE_W * coverScale) / 2 - stageOffsetX
+  ) / safeStageScale;
+  const coverOffsetY = -stageOffsetY / safeStageScale;
   document.documentElement.style.setProperty('--slide3-fit-scale', String(localCoverScale));
   document.documentElement.style.setProperty('--slide3-x-compensation', `${coverOffsetX}px`);
   document.documentElement.style.setProperty('--slide3-y-compensation', `${coverOffsetY}px`);
