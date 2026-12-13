@@ -2133,9 +2133,11 @@ function applyProportionalStageScale() {
   // tracks the real viewport width, centered on the original design canvas.
   const slide3LogicalViewportWidth = rawWidth / Math.max(stageScale, 0.0001);
   const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
+  const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
   document.documentElement.style.setProperty('--slide3-fit-scale', '1');
   document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
   document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
+  document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
 
   // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
   // viewport yang tetap full-bleed; tidak ada item yang dipotong.
