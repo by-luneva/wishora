@@ -1859,21 +1859,10 @@ html, body, #viewportStage, .viewport-stage {
 /* Items inherit the global proportional stage scale. Do not counter-scale
    Slide 3: narrow phones must render the composition smaller, using the same
    360px Infinix reference canvas and original item coordinates. */
-#slide3 .slide3-container {
-  /* Slide 3 follows width scaling (the Infinix 360px reference), not height-fit.
-     Cancel the global fit scale and its vertical letterbox so the composition
-     fills the available width without top/bottom rails. */
-  transform: translate3d(var(--slide3-x-compensation, 0px), var(--slide3-y-compensation, 0px), 0)
-             scale(var(--slide3-fit-scale, 1)) !important;
-  transform-origin: top left !important;
-}
-
-/* SLIDE 7: same Infinix 360x732 reference canvas and centered COVER behavior
-   as Slide 3. The whole slide scales as one composition; its inner animations
-   and relative element positions remain untouched. */
+#slide3 .slide3-container,
 #slide7 {
-  transform: translate3d(var(--slide7-x-compensation, 0px), var(--slide7-y-compensation, 0px), 0)
-             scale(var(--slide7-fit-scale, 1)) !important;
+  /* Single global stage transform only; no second local scale or offset. */
+  transform: none !important;
   transform-origin: top left !important;
 }
 
@@ -1895,20 +1884,9 @@ html, body, #viewportStage, .viewport-stage {
   translate: none !important;
 }
 
-/* SLIDE 3 & 7: trim excess vertical length on taller screens.
-   Preserve the 360x732 reference composition; never create an extra tail. */
-#slide3,
-#slide7 {
-  overflow: hidden !important;
-  max-height: 100dvh !important;
-}
-#slide3.unlocked {
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  max-height: 100dvh !important;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-}
+/* Keep the viewport as the only crop boundary. Slide 3 retains its native
+   unlocked vertical scroll; Slide 7 remains clipped to its slide viewport. */
+#slide7 { overflow: hidden !important; }
 </style>
 </head>
 <body>
@@ -2162,9 +2140,11 @@ function applyProportionalStageScale() {
     : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
   stageViewportWidth = rawWidth;
 
-  // VIEWPORT COVER: isi seluruh viewport tanpa pita kosong di tepi.
-  // Layar lebih pendek akan memangkas bagian vertikal berlebih; layar lebih
-  // tinggi akan memangkas sisi horizontal secara seimbang. Rasio elemen tetap.
+  // ONE VIEWPORT COVER SCALE:
+  // Gunakan satu skala seragam untuk seluruh kanvas 360 x 732. Rasio layar
+  // yang lebih lebar/tinggi dipenuhi dengan crop seimbang, bukan ruang kosong.
+  // Karena stageScale global ikut dipakai oleh pointer mapping, sentuhan puzzle
+  // tetap berada pada koordinat yang sama dengan elemen visual.
   const scaleX = rawWidth / DESIGN_BASE_W;
   const scaleY = rawHeight / DESIGN_BASE_H;
   const scale = Math.max(scaleX, scaleY);
@@ -2172,35 +2152,23 @@ function applyProportionalStageScale() {
   BASE_W = DESIGN_BASE_W;
   BASE_H = DESIGN_BASE_H;
 
-  // SLIDE 3 ONLY: use the same proportional stage scale as every other slide.
-  // 360px is the reference design width (Infinix Hot 40 Pro). On narrower
-  // phones, items naturally scale down with the stage instead of being
-  // counter-scaled back to an oversized 360px composition. The clipping window
-  // tracks the real viewport width, centered on the original design canvas.
-  // Offset global dihitung lebih dulu agar kompensasi khusus Slide 3 selalu
-  // memakai ukuran viewport terbaru, bukan nilai resize sebelumnya.
+  // Keep Slide 3's viewport window centered inside the 360px design canvas.
+  // Slide 3 and Slide 7 no longer have a second local scale/offset: both use
+  // the same global cover transform as the pointer-coordinate system.
   stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
   stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
-  const slide3LogicalViewportWidth = rawWidth / Math.max(stageScale, 0.0001);
+  const safeStageScale = Math.max(stageScale, 0.0001);
+  const slide3LogicalViewportWidth = rawWidth / safeStageScale;
   const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
   const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
 
-  // Slide 3 & 7: width is the only scaling reference (360px Infinix canvas).
-  // On taller phones, do NOT enlarge the composition to fill the extra height:
-  // keep the original proportions and trim the visible slide length instead.
-  // This prevents extra bands/content from appearing at the top or bottom.
-  // Slide 3 & 7 ikut skala COVER global satu kali saja. Tidak ada transform
-  // tambahan pada wrapper slide agar elemen tidak bergeser atau membesar dua kali.
-  const localCoverScale = 1;
-  const coverOffsetX = 0;
-  const coverOffsetY = 0;
-  document.documentElement.style.setProperty('--slide3-fit-scale', String(localCoverScale));
-  document.documentElement.style.setProperty('--slide3-x-compensation', `${coverOffsetX}px`);
-  document.documentElement.style.setProperty('--slide3-y-compensation', `${coverOffsetY}px`);
-  document.documentElement.style.setProperty('--slide7-fit-scale', String(localCoverScale));
-  document.documentElement.style.setProperty('--slide7-x-compensation', `${coverOffsetX}px`);
-  document.documentElement.style.setProperty('--slide7-y-compensation', `${coverOffsetY}px`);
+  document.documentElement.style.setProperty('--slide3-fit-scale', '1');
+  document.documentElement.style.setProperty('--slide3-x-compensation', '0px');
+  document.documentElement.style.setProperty('--slide3-y-compensation', '0px');
+  document.documentElement.style.setProperty('--slide7-fit-scale', '1');
+  document.documentElement.style.setProperty('--slide7-x-compensation', '0px');
+  document.documentElement.style.setProperty('--slide7-y-compensation', '0px');
   document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
   document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
   document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
