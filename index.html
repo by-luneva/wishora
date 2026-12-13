@@ -1827,10 +1827,10 @@ html, body, #viewportStage, .viewport-stage {
    dimensions, transforms, animation and interaction. Vertical scrolling stays
    on #slide3 when it is unlocked. */
 #slide3 {
-  width: 150% !important;
-  min-width: 150% !important;
+  width: var(--slide3-viewport-width, 360px) !important;
+  min-width: var(--slide3-viewport-width, 360px) !important;
   max-width: none !important;
-  left: -25% !important;
+  left: var(--slide3-viewport-left, 0px) !important;
   right: auto !important;
   overflow-x: hidden !important;
   overflow-y: hidden !important;
@@ -1840,21 +1840,13 @@ html, body, #viewportStage, .viewport-stage {
   overflow-y: auto !important;
 }
 #slide3 .slide3-container {
-  width: 66.6666667% !important;
-  min-width: 66.6666667% !important;
-  max-width: 66.6666667% !important;
-  left: 16.6666667% !important;
+  width: 360px !important;
+  min-width: 360px !important;
+  max-width: 360px !important;
+  left: var(--slide3-canvas-left, 0px) !important;
   right: auto !important;
 }
-#slide3 .slide3-items-area {
-  width: 100% !important;
-  min-width: 100% !important;
-  max-width: 100% !important;
-  left: 0 !important;
-  right: auto !important;
-  transform: none !important;
-}
-/* Both visual groups remain exactly on the original 360px design canvas. */
+#slide3 .slide3-items-area,
 #slide3 .slide3-items-area > .group-atas,
 #slide3 .slide3-items-area > .group-bawah {
   width: 100% !important;
@@ -1864,8 +1856,7 @@ html, body, #viewportStage, .viewport-stage {
   right: auto !important;
   transform: none !important;
 }
-/* Fit the entire Slide 3 composition on narrow phones without changing
-   individual item coordinates, dimensions, or transforms. Other slides are untouched. */
+/* Keep the original 360px composition scale and coordinates. */
 #slide3 .slide3-container {
   transform: scale(var(--slide3-fit-scale, 1)) !important;
   transform-origin: center top !important;
@@ -2140,7 +2131,13 @@ function applyProportionalStageScale() {
   // phone edges as requested. The vertical composition returns to the same
   // logical size/scroll extent as the Infinix Hot 40 Pro reference canvas.
   const slide3FitScale = stageScale > 0 ? 1 / stageScale : 1;
+  const slide3LogicalViewportWidth = rawWidth / Math.max(stageScale, 0.0001);
+  const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
+  const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
   document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3FitScale));
+  document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
+  document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
+  document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
 
   // Pusatkan konten FIT. Ruang rasio yang tersisa memperlihatkan background
   // viewport yang tetap full-bleed; tidak ada item yang dipotong.
