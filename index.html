@@ -1860,7 +1860,11 @@ html, body, #viewportStage, .viewport-stage {
    Slide 3: narrow phones must render the composition smaller, using the same
    360px Infinix reference canvas and original item coordinates. */
 #slide3 .slide3-container {
-  transform: none !important;
+  /* Slide 3 follows width scaling (the Infinix 360px reference), not height-fit.
+     Cancel the global fit scale and its vertical letterbox so the composition
+     fills the available width without top/bottom rails. */
+  transform: translate3d(0, var(--slide3-y-compensation, 0px), 0)
+             scale(var(--slide3-fit-scale, 1)) !important;
   transform-origin: top left !important;
 }
 
@@ -2144,7 +2148,11 @@ function applyProportionalStageScale() {
   const slide3LogicalViewportWidth = rawWidth / Math.max(stageScale, 0.0001);
   const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
   const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
-  document.documentElement.style.setProperty('--slide3-fit-scale', '1');
+  const slide3WidthScale = scaleX;
+  const slide3FitScale = slide3WidthScale / Math.max(stageScale, 0.0001);
+  const slide3VerticalCompensation = -stageOffsetY / Math.max(stageScale, 0.0001);
+  document.documentElement.style.setProperty('--slide3-fit-scale', String(slide3FitScale));
+  document.documentElement.style.setProperty('--slide3-y-compensation', `${slide3VerticalCompensation}px`);
   document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
   document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
   document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
@@ -2979,7 +2987,8 @@ function initSlide3() {
     bindPointerDrag(pc, {
       onStart(_, p) {
         if (currentSlide !== 2 || pc.classList.contains('snapped')) return false;
-        invScale = stageScale > 0 ? 1 / stageScale : 1;
+        const slide3LocalScale = Number(getComputedStyle(document.documentElement).getPropertyValue('--slide3-fit-scale')) || 1;
+        invScale = 1 / Math.max(stageScale * slide3LocalScale, 0.0001);
         pc.style.willChange = 'transform';
         pc.style.zIndex = '30';
         pc.style.transform = `translate3d(${baseDx}px, ${baseDy}px, 0)`;
@@ -3015,8 +3024,9 @@ function initSlide3() {
         // bindPointerDrag sudah mengubah koordinat layar ke koordinat desain.
         // Gunakan delta langsung agar jari dan potongan puzzle bergerak 1:1
         // pada HP kecil maupun besar; jangan membagi stageScale dua kali.
-        const dx = p.x - startX;
-        const dy = p.y - startY;
+        const slide3LocalScale = Number(getComputedStyle(document.documentElement).getPropertyValue('--slide3-fit-scale')) || 1;
+        const dx = (p.x - startX) / Math.max(slide3LocalScale, 0.0001);
+        const dy = (p.y - startY) / Math.max(slide3LocalScale, 0.0001);
         curDx = Math.max(minDx, Math.min(maxDx, baseDx + dx));
         curDy = Math.max(minDy, Math.min(maxDy, baseDy + dy));
         pc.style.transform = `translate3d(${curDx}px, ${curDy}px, 0)`;
