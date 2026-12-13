@@ -2267,30 +2267,51 @@ function clearViewportBackgroundLayer(layer) {
   layer.style.transform = 'none';
 }
 
+const originalSlideBackgrounds = new WeakMap();
+
 function syncFullBleedSlideBackground() {
   const backgroundLayer = document.getElementById('viewportBackground');
   const activeSlide = document.querySelector('.slider-container .slide.active');
-  if (backgroundLayer) clearViewportBackgroundLayer(backgroundLayer);
-  if (!activeSlide || !backgroundLayer) return;
+  if (!backgroundLayer) return;
 
-  // Keep the original Slide 3 artwork, but render it once across the viewport.
-  // cover preserves its aspect ratio; no-repeat prevents visible tile seams.
+  // Bersihkan properti sebelumnya agar background slide yang baru tidak
+  // tercampur dengan background slide sebelumnya.
+  clearViewportBackgroundLayer(backgroundLayer);
+  if (!activeSlide) return;
+
+  // Background dipisahkan dari kanvas item: salin latar slide aktif ke layer
+  // viewport penuh. Kanvas item tetap memakai skala dan koordinat 360x732.
+  // Ini menghilangkan bidang samping yang berbeda warna tanpa memperbesar,
+  // mengecilkan, atau menggeser item.
+  if (!originalSlideBackgrounds.has(activeSlide)) {
+    const initialStyle = getComputedStyle(activeSlide);
+    originalSlideBackgrounds.set(activeSlide, { image: initialStyle.backgroundImage, color: initialStyle.backgroundColor });
+  }
+  const originalBackground = originalSlideBackgrounds.get(activeSlide);
+  backgroundLayer.style.backgroundImage = originalBackground.image;
+  backgroundLayer.style.backgroundColor = originalBackground.color;
+  backgroundLayer.style.backgroundRepeat = 'no-repeat';
+  backgroundLayer.style.backgroundPosition = 'center center';
+  backgroundLayer.style.backgroundSize = 'cover';
+  backgroundLayer.style.width = '100vw';
+  backgroundLayer.style.height = '100dvh';
+  backgroundLayer.style.left = '0';
+  backgroundLayer.style.top = '0';
+  backgroundLayer.style.zIndex = '0';
+
+  // Slide 3 menggunakan aset background aslinya pada layer viewport. Rasio
+  // gambar dipertahankan; hanya background yang boleh ter-crop oleh cover.
   if (activeSlide.id === 'slide3') {
     backgroundLayer.style.backgroundImage = "url('slide3_background.webp')";
-    backgroundLayer.style.backgroundPosition = 'center center';
-    // Slide 3 only: use the original image aspect ratio (never stretch).
-    // COVER fills the viewport; any crop follows the viewport aspect ratio.
-    // The background layer spans the viewport; item layer remains untouched.
-    backgroundLayer.style.backgroundSize = 'cover';
-    backgroundLayer.style.backgroundRepeat = 'no-repeat';
-    backgroundLayer.style.width = '100vw';
-    backgroundLayer.style.height = '100dvh';
-    backgroundLayer.style.left = '0';
-    backgroundLayer.style.top = '0';
     backgroundLayer.style.backgroundColor = 'transparent';
-    activeSlide.style.backgroundImage = 'none';
-    activeSlide.style.backgroundColor = 'transparent';
+    backgroundLayer.style.backgroundSize = 'cover';
+    backgroundLayer.style.backgroundPosition = 'center center';
   }
+
+  // Latar pada slide dinonaktifkan hanya sebagai duplikasi visual; seluruh
+  // elemen anak, animasi, event, dan interaksi slide tetap utuh.
+  activeSlide.style.backgroundImage = 'none';
+  activeSlide.style.backgroundColor = 'transparent';
 }
 
 const fullBleedBackgroundObserver = new MutationObserver((mutations) => {
@@ -2301,6 +2322,8 @@ if (slideRoot) {
   fullBleedBackgroundObserver.observe(slideRoot, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
 syncFullBleedSlideBackground();
+window.addEventListener('resize', () => requestAnimationFrame(syncFullBleedSlideBackground), { passive: true });
+window.addEventListener('orientationchange', () => requestAnimationFrame(syncFullBleedSlideBackground), { passive: true });
 // Reveal only after the initial viewport dimensions and all slide groups are measured.
 document.documentElement.classList.add('responsive-layout-ready');
 
