@@ -361,6 +361,9 @@ html.is-tab-hidden .slide *::after {
 }
 #slide3 .slide3-container { min-width: 100%; }
 #slide3 .slide3-items-area { left: 0; right: 0; }
+/* Tall-phone Slide 3 crop: JS measures real item bounds and changes only
+   the outer scroll extent/inner offset; item coordinates and sizes stay intact. */
+
 .slide.slide-scrollable.unlocked {
   overflow-y: auto;
   overflow-x: visible;
@@ -2388,6 +2391,9 @@ function scheduleStageScaleUpdate() {
     syncResponsiveItemGroups();
     syncFullBleedSlideBackground();
     syncSlide3BackgroundScroll();
+    if (typeof currentSlide !== 'undefined' && currentSlide === 2) {
+      requestAnimationFrame(() => slide3TallCrop?.update());
+    }
     if (typeof currentSlide !== 'undefined') {
       if (currentSlide === 3 && typeof syncS4Garland === 'function') syncS4Garland();
       if (currentSlide === 4 && typeof refreshSlide5Layout === 'function') refreshSlide5Layout();
@@ -4303,9 +4309,8 @@ function playFlowerBlanketTransition(onMidpoint) {
     const activeRects = [];
     for (let i = 0; i < flowerPoolItems.length; i++) {
       const el = flowerPoolItems[i].el;
-      const visibility = getComputedStyle(el).visibility;
-      const opacity = Number.parseFloat(getComputedStyle(el).opacity || '0');
-      if (visibility === 'hidden' || opacity <= 0.02) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility === 'hidden' || Number.parseFloat(style.opacity || '0') <= 0.02) continue;
 
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) continue;
@@ -4505,7 +4510,7 @@ function playFlowerBlanketTransition(onMidpoint) {
 
     // Existing flowers finish naturally where possible; the synchronized
     // deadline removes any stragglers without changing their fall speed.
-    drainPollTimer = setInterval(pollSynchronizedDrain, 40);
+    drainPollTimer = setInterval(pollSynchronizedDrain, 80);
     drainDeadlineTimer = setTimeout(finishSynchronizedDrain, 1050);
     pollSynchronizedDrain();
     maybeFinishNaturally();
@@ -4514,6 +4519,129 @@ function playFlowerBlanketTransition(onMidpoint) {
   // No hard-stop timeout: cleanup is triggered only after every cover and
   // in-flight rain sprite has naturally finished below the viewport.
 }
+
+// ============================================================================
+// 09B. SLIDE 3 — AUTO CROP RUANG KOSONG PADA HP LEBIH TINGGI DARI BASELINE
+// Hanya mengurangi ruang kosong atas/bawah. Koordinat dan ukuran item tidak diubah.
+// ============================================================================
+const slide3TallCrop = (() => {
+  const slide = $('slide3');
+  const container = slide?.querySelector('.slide3-container');
+  const itemsArea = $('puzzlePiecesContainer');
+  if (!slide || !container || !itemsArea) return null;
+
+  let frame = 0;
+  let observer = null;
+  let lastViewportHeight = 0;
+
+  const BASELINE_HEIGHT = DESIGN_BASE_H || 732;
+  const ITEM_SELECTOR = [
+    'img', 'button', '.puzzle-piece', '.puzzle-board',
+    '.puzzle-instruction-hint', '.completion-group',
+    '.click-hint', '.btn-next-slide3', '#printingPhotoContainer',
+    '.group-bawah'
+  ].join(',');
+
+  function reset() {
+    slide.classList.remove('s3-tall-cropped');
+    container.style.removeProperty('height');
+    itemsArea.style.removeProperty('top');
+    itemsArea.style.removeProperty('height');
+    itemsArea.style.removeProperty('inset');
+    itemsArea.style.removeProperty('position');
+  }
+
+  function measureAndCrop() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const viewportHeight = Math.round(
+        window.visualViewport?.height || window.innerHeight || 0
+      );
+
+      // Keep baseline/short phones and non-phone layouts exactly as authored.
+      const isNarrowPhone = window.innerWidth <= 480;
+      if (!isNarrowPhone || viewportHeight <= BASELINE_HEIGHT + 2) {
+        reset();
+        return;
+      }
+
+      const areaRect = itemsArea.getBoundingClientRect();
+      const scale = Math.max(0.001, stageScale || 1);
+      const sourceHeight = itemsArea.offsetHeight || (areaRect.height / scale);
+      if (!sourceHeight || !areaRect.height) return;
+
+      // Read each visible item's geometry once. Container wrappers are not
+      // included because their boxes represent the oversized empty canvas.
+      const elements = itemsArea.querySelectorAll(ITEM_SELECTOR);
+      let minTop = Infinity;
+      let maxBottom = -Infinity;
+
+      for (const el of elements) {
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        if (Number.parseFloat(style.opacity || '1') <= 0.01) continue;
+
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 1 || rect.height <= 1) continue;
+
+        const top = (rect.top - areaRect.top) / scale;
+        const bottom = (rect.bottom - areaRect.top) / scale;
+        minTop = Math.min(minTop, top);
+        maxBottom = Math.max(maxBottom, bottom);
+      }
+
+      if (!Number.isFinite(minTop) || !Number.isFinite(maxBottom)) return;
+
+      const safePadding = 14;
+      const cropTop = Math.max(0, minTop - safePadding);
+      const cropBottom = Math.max(0, sourceHeight - maxBottom - safePadding);
+      const finalHeight = Math.max(1, sourceHeight - cropTop - cropBottom);
+
+      if (cropTop + cropBottom < 20) {
+        reset();
+        return;
+      }
+
+      slide.classList.add('s3-tall-cropped');
+      container.style.height = `${finalHeight}px`;
+      itemsArea.style.position = 'absolute';
+      itemsArea.style.inset = 'auto 0 auto 0';
+      itemsArea.style.top = `${-cropTop}px`;
+      itemsArea.style.height = `${sourceHeight}px`;
+      lastViewportHeight = viewportHeight;
+    });
+  }
+
+  function observeContent() {
+    if (observer) observer.disconnect();
+    observer = new MutationObserver((mutations) => {
+      // Ignore changes caused by our own crop styles; respond to visibility,
+      // class, and content changes inside the actual slide items.
+      if (mutations.some(m => m.target !== itemsArea &&
+          !(m.target === container && m.attributeName === 'style'))) {
+        measureAndCrop();
+      }
+    });
+    observer.observe(itemsArea, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden']
+    });
+  }
+
+  observeContent();
+  return {
+    update: measureAndCrop,
+    reset,
+    destroy() {
+      if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
+      reset();
+    }
+  };
+})();
 
 // ============================================================================
 // 10. NAVIGASI SLIDE, ISOLASI RENDER, PRELOAD & DECODE, & INISIALISASI
@@ -4558,6 +4686,11 @@ function commitSlideChange(index, prev) {
 
   currentSlide = index;
   slideActivators[index]?.();
+  if (index === 2) {
+    requestAnimationFrame(() => requestAnimationFrame(() => slide3TallCrop?.update()));
+  } else {
+    slide3TallCrop?.reset();
+  }
 }
 
 function showSlide(index) {
