@@ -4222,16 +4222,19 @@ function cleanupFlowerCurtainTransition() {
 
   if (flowerLayerEl) {
     flowerLayerEl.getAnimations?.().forEach((anim) => anim.cancel());
-    flowerLayerEl.style.opacity = '1';
+    flowerLayerEl.style.setProperty('visibility', 'hidden', 'important');
+    flowerLayerEl.style.setProperty('opacity', '0', 'important');
     flowerLayerEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
     flowerLayerEl.style.willChange = 'auto';
   }
 
+  // Hard-reset every pooled sprite, not only sprites whose JS state says busy.
+  // This also catches an image left visible by a cancelled/missed animation callback.
   for (let i = 0; i < flowerPoolItems.length; i++) {
     const el = flowerPoolItems[i].el;
     el.getAnimations?.().forEach((anim) => anim.cancel());
-    el.style.visibility = 'hidden';
-    el.style.opacity = '0';
+    el.style.setProperty('visibility', 'hidden', 'important');
+    el.style.setProperty('opacity', '0', 'important');
     el.style.willChange = 'auto';
     el.style.transform = 'translate3d(-9999px, -9999px, 0) scale(0)';
   }
@@ -4239,7 +4242,8 @@ function cleanupFlowerCurtainTransition() {
   if (flowerOverlayEl) {
     flowerOverlayEl.getAnimations?.().forEach((anim) => anim.cancel());
     flowerOverlayEl.classList.remove('is-active');
-    flowerOverlayEl.style.opacity = '1';
+    flowerOverlayEl.style.setProperty('visibility', 'hidden', 'important');
+    flowerOverlayEl.style.setProperty('opacity', '0', 'important');
     flowerOverlayEl.style.width = '';
     flowerOverlayEl.style.height = '';
     flowerOverlayEl.style.inset = '';
@@ -4265,9 +4269,10 @@ function playFlowerBlanketTransition(onMidpoint) {
   const vw = Math.max(1, vv?.width || window.innerWidth || document.documentElement.clientWidth);
   const vh = Math.max(1, vv?.height || window.innerHeight || document.documentElement.clientHeight);
   const coverCount = 96;
-  const coverAt = 1550;
+  const coverAt = 1780;
   const rainEaseDuration = 850;
-  const finalDrain = 1650;
+  // One shared vertical speed (CSS pixels per millisecond) for every flower.
+  const FLOWER_FALL_SPEED = 0.78;
   const states = flowerPoolItems.map(() => ({ busy: false, stopped: false }));
   const startedAt = performance.now();
   let phase = 'build';
@@ -4276,12 +4281,59 @@ function playFlowerBlanketTransition(onMidpoint) {
   let rainRemaining = 0;
   let drainStarted = false;
   let cleanupScheduled = false;
+  let drainPollTimer = null;
+  let drainDeadlineTimer = null;
+  let drainGraceTimer = null;
+
+  function finishSynchronizedDrain() {
+    if (cleanupScheduled || phase !== 'drain') return;
+    cleanupScheduled = true;
+
+    if (drainPollTimer !== null) clearInterval(drainPollTimer);
+    if (drainDeadlineTimer !== null) clearTimeout(drainDeadlineTimer);
+    if (drainGraceTimer !== null) clearTimeout(drainGraceTimer);
+    drainPollTimer = drainDeadlineTimer = drainGraceTimer = null;
+
+    // Final cleanup is unconditional: hide/cancel every pooled transition
+    // sprite, including any element whose animation callback/state was missed.
+    cleanupFlowerCurtainTransition();
+  }
+
+  function pollSynchronizedDrain() {
+    if (phase !== 'drain' || cleanupScheduled) return;
+
+    const activeRects = [];
+    for (let i = 0; i < flowerPoolItems.length; i++) {
+      const el = flowerPoolItems[i].el;
+      const visibility = getComputedStyle(el).visibility;
+      const opacity = Number.parseFloat(getComputedStyle(el).opacity || '0');
+      if (visibility === 'hidden' || opacity <= 0.02) continue;
+
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      activeRects.push(rect);
+    }
+
+    if (!activeRects.length) {
+      finishSynchronizedDrain();
+      return;
+    }
+
+    // The main group is considered through when at least 78% of visible
+    // transition flowers have completely passed below the viewport.
+    const passed = activeRects.filter(rect => rect.top >= vh).length;
+    const mainGroupPassed = passed >= Math.max(1, Math.ceil(activeRects.length * 0.78));
+
+    if (mainGroupPassed && drainGraceTimer === null) {
+      // A short grace lets nearby flowers finish; any stragglers are then
+      // removed together instead of being allowed to form a long tail.
+      drainGraceTimer = setTimeout(finishSynchronizedDrain, 130);
+    }
+  }
 
   function maybeFinishNaturally() {
     if (phase !== 'drain' || coverRemaining > 0 || rainRemaining > 0 || cleanupScheduled) return;
-    cleanupScheduled = true;
-    // Every sprite has completed its own downward trajectory and exited below the viewport.
-    cleanupFlowerCurtainTransition();
+    finishSynchronizedDrain();
   }
 
   flowerOverlayEl.style.position = 'fixed';
@@ -4290,10 +4342,16 @@ function playFlowerBlanketTransition(onMidpoint) {
   flowerOverlayEl.style.height = '100dvh';
   flowerOverlayEl.style.background = 'transparent';
   flowerOverlayEl.style.backgroundColor = 'transparent';
+  flowerOverlayEl.style.removeProperty('visibility');
+  flowerOverlayEl.style.removeProperty('opacity');
   flowerOverlayEl.style.opacity = '1';
+  flowerOverlayEl.style.visibility = 'visible';
   flowerOverlayEl.style.pointerEvents = 'none';
   flowerOverlayEl.classList.add('is-active');
+  flowerLayerEl.style.removeProperty('visibility');
+  flowerLayerEl.style.removeProperty('opacity');
   flowerLayerEl.style.opacity = '1';
+  flowerLayerEl.style.visibility = 'visible';
   flowerLayerEl.style.transform = 'translate3d(0,0,0)';
   flowerLayerEl.style.willChange = 'transform';
 
@@ -4302,46 +4360,57 @@ function playFlowerBlanketTransition(onMidpoint) {
     return n - Math.floor(n);
   };
 
-  // Each cover flower keeps falling through its assigned coverage cell at
-  // coverAt; it never pauses or parks in the middle of the viewport.
+  // Coverage is still guaranteed by overlapping coverage cells, but their
+  // assignment and actual landing points are shuffled so no visible grid forms.
+  // The cells are only a hidden coverage scaffold, never fixed flower lanes.
   const cols = 8, rows = 12;
   const cellW = vw / cols, cellH = vh / rows;
-  const coverSize = Math.max(cellW * 1.95, cellH * 1.95);
+  const coverSize = Math.max(cellW * 2.12, cellH * 2.12);
   const coverAnimations = [];
+  const coverCells = Array.from({ length: coverCount }, (_, n) => n);
+  for (let n = coverCells.length - 1; n > 0; n--) {
+    const j = Math.floor(Math.random() * (n + 1));
+    [coverCells[n], coverCells[j]] = [coverCells[j], coverCells[n]];
+  }
   for (let i = 0; i < coverCount; i++) {
-    const row = Math.floor(i / cols), col = i % cols;
+    const cell = coverCells[i];
+    const row = Math.floor(cell / cols), col = cell % cols;
     const item = flowerPoolItems[i], el = item.el;
-    const xCenter = (col + 0.5) * cellW + (rand(i, 1) - 0.5) * cellW * 0.12;
-    const yTarget = (row + 0.5) * cellH + (rand(i, 2) - 0.5) * cellH * 0.10;
-    const startDelay = 100 + rand(i, 3) * 700;
-    const fraction = 0.48 + rand(i, 4) * 0.30;
-    // Coverage arrivals are deliberately spread across a short window so
-    // flowers do not all cross their coverage cells on the same frame.
-    const targetAt = coverAt + (rand(i, 14) - 0.5) * 180;
-    const duration = Math.max(500, (targetAt - startDelay) / fraction);
-    const yStart = -coverSize - rand(i, 5) * 120;
-    const yEnd = yStart + (yTarget - yStart) / fraction;
-    const size = coverSize * (0.96 + rand(i, 6) * 0.10);
+    // Strong independent jitter + shuffled cell order creates an irregular,
+    // interlocking blanket while the oversized sprites preserve full coverage.
+    const xCenter = (col + 0.5) * cellW + (Math.random() - 0.5) * cellW * 0.82;
+    const yTarget = (row + 0.5) * cellH + (Math.random() - 0.5) * cellH * 0.72;
+    const startDelay = 25 + Math.random() * 360;
+    // Arrival times overlap tightly; all flowers keep moving through and past
+    // their coverage points instead of parking to make a static curtain.
+    const targetAt = coverAt - 155 + Math.random() * 110;
+    const size = coverSize * (0.98 + Math.random() * 0.14);
+    const yStart = yTarget - FLOWER_FALL_SPEED * (targetAt - startDelay);
+    const yEnd = vh + size + 90;
+    const duration = (yEnd - yStart) / FLOWER_FALL_SPEED;
+    const targetOffset = Math.max(0.05, Math.min(0.95, (yTarget - yStart) / (yEnd - yStart)));
     const rotation = (rand(i, 7) - 0.5) * 100;
-    const sway = (rand(i, 8) - 0.5) * Math.min(42, cellW * 0.16);
-    const sway2 = (rand(i, 11) - 0.5) * Math.min(48, cellW * 0.18);
-    const sway3 = (rand(i, 12) - 0.5) * Math.min(38, cellW * 0.14);
-    const turn = (rand(i, 13) - 0.5) * 150;
+    // Keep the coverage pass vertically continuous and horizontally calm:
+    // each flower follows one gentle drift instead of reversing direction.
+    const coverDrift = (rand(i, 8) - 0.5) * Math.min(22, cellW * 0.08);
+    const coverX = xCenter - size / 2;
+    const turn = (rand(i, 13) - 0.5) * 105;
     el.getAnimations?.().forEach(a => a.cancel());
     el.style.width = `${size}px`; el.style.height = `${size}px`;
-    el.style.zIndex = String(100 + i);
+    el.style.zIndex = String(40 + Math.floor(Math.random() * 150));
     el.style.visibility = 'visible'; el.style.opacity = '1'; el.style.willChange = 'transform';
-    const midY1 = yStart + (yEnd - yStart) * 0.30;
-    const midY2 = yStart + (yEnd - yStart) * 0.68;
     const anim = el.animate([
-      { transform: `translate3d(${xCenter - size / 2 - sway}px, ${yStart}px, 0) rotate(${rotation}deg)` },
-      { transform: `translate3d(${xCenter - size / 2 + sway2}px, ${midY1}px, 0) rotate(${rotation + turn * 0.42}deg)`, offset: 0.30 },
-      { transform: `translate3d(${xCenter - size / 2 - sway3}px, ${midY2}px, 0) rotate(${rotation - turn * 0.28}deg)`, offset: 0.68 },
-      { transform: `translate3d(${xCenter - size / 2 + sway}px, ${yEnd}px, 0) rotate(${rotation + turn}deg)` }
+      { opacity: 1, transform: `translate3d(${coverX}px, ${yStart}px, 0) rotate(${rotation}deg)` },
+      { opacity: 1, transform: `translate3d(${coverX + coverDrift * targetOffset}px, ${yTarget}px, 0) rotate(${rotation + turn * targetOffset}deg)`, offset: targetOffset },
+      { opacity: 1, transform: `translate3d(${coverX + coverDrift}px, ${yEnd}px, 0) rotate(${rotation + turn}deg)` }
     ], { duration, delay: startDelay, easing: 'linear', fill: 'forwards' });
     coverAnimations.push({ el, anim, size, xCenter, yTarget, rotation });
+    states[i].anim = anim;
     states[i].busy = true;
     anim.onfinish = () => {
+      if (states[i].trimmed) return;
+      // The sprite is hidden/released only after its full image has passed
+      // below the viewport, never at its coverage checkpoint.
       states[i].busy = false;
       states[i].stopped = true;
       coverRemaining = Math.max(0, coverRemaining - 1);
@@ -4365,34 +4434,46 @@ function playFlowerBlanketTransition(onMidpoint) {
     // recognizable synchronized pattern on each reuse.
     const r1 = Math.random(), r2 = Math.random(), r3 = Math.random();
     const size = Math.max(38, Math.min(104, vw * (0.12 + r1 * 0.08)));
-    const x = r1 * Math.max(0, vw - size);
-    const sway = (r2 - 0.5) * Math.min(78, vw * 0.14);
-    const swayA = (Math.random() - 0.5) * Math.min(92, vw * 0.16);
-    const swayB = (Math.random() - 0.5) * Math.min(72, vw * 0.13);
-    const duration = 1320 + r3 * 760;
-    const rotation = (Math.random() - 0.5) * 220;
-    const spin = (Math.random() - 0.5) * 300;
+    // Independent full-width placement on every reuse. A weak balancing
+    // correction avoids persistent side-clumping without creating visible lanes.
+    const rawX = Math.random() * Math.max(1, vw - size);
+    const previousX = item.lastX;
+    const balance = previousX == null ? 0 : (rawX - previousX) * 0.08;
+    const x = Math.max(0, Math.min(vw - size, rawX + balance));
+    item.lastX = x;
+    // A small one-way wind drift avoids conspicuous left-right reversals.
+    const drift = (r2 - 0.5) * Math.min(42, vw * 0.075);
+    const yStart = -size - 35;
+    const yEnd = vh + size + 45;
+    const duration = (yEnd - yStart) / FLOWER_FALL_SPEED;
+    const rotation = (Math.random() - 0.5) * 180;
+    const spin = (Math.random() - 0.5) * 210;
     const el = item.el;
     state.busy = true;
     rainRemaining++;
     el.getAnimations?.().forEach(a => a.cancel());
     el.style.width = `${size}px`; el.style.height = `${size}px`;
-    el.style.zIndex = String(30 + i);
+    el.style.zIndex = String(40 + Math.floor(Math.random() * 150));
     el.style.visibility = 'visible'; el.style.opacity = '1'; el.style.willChange = 'transform';
     const anim = el.animate([
-      { transform: `translate3d(${x}px, ${-size - 35}px, 0) rotate(${rotation}deg)` },
-      { transform: `translate3d(${x + swayA}px, ${vh * 0.29}px, 0) rotate(${rotation + spin * 0.28}deg)`, offset: 0.29 },
-      { transform: `translate3d(${x + swayB}px, ${vh * 0.66}px, 0) rotate(${rotation - spin * 0.22}deg)`, offset: 0.66 },
-      { transform: `translate3d(${x + sway}px, ${vh + size + 45}px, 0) rotate(${rotation + spin}deg)` }
+      { opacity: 1, transform: `translate3d(${x}px, ${yStart}px, 0) rotate(${rotation}deg)` },
+      { opacity: 1, transform: `translate3d(${x + drift * 0.42}px, ${yStart + (yEnd - yStart) * 0.42}px, 0) rotate(${rotation + spin * 0.42}deg)`, offset: 0.42 },
+      { opacity: 1, transform: `translate3d(${x + drift}px, ${yEnd}px, 0) rotate(${rotation + spin}deg)` }
     ], { duration, easing: 'linear', fill: 'forwards' });
+    state.anim = anim;
     anim.onfinish = () => {
+      if (state.trimmed) return;
       state.busy = false;
       rainRemaining = Math.max(0, rainRemaining - 1);
       el.style.visibility = 'hidden'; el.style.opacity = '0'; el.style.willChange = 'auto';
       if (!flowerTransitionActive || phase === 'drain') { state.stopped = true; maybeFinishNaturally(); return; }
       const currentEase = phase === 'ease' ? Math.max(0, 1 - (performance.now() - easeAt) / rainEaseDuration) : 1;
-      const baseGap = phase === 'build' ? 150 - build * 105 : 42;
-      const gap = Math.max(24, baseGap + r2 * 85 + (1 - currentEase) * 260);
+      const baseGap = phase === 'build' ? 72 - build * 56 : 10;
+      // Independent randomized inter-arrival time; compact bounds prevent
+      // long empty gaps while avoiding a repeated per-sprite rhythm.
+      const u = Math.max(0.0001, Math.random());
+      const jitter = -Math.log(u) * 3.2;
+      const gap = Math.max(5, Math.min(38, baseGap + jitter + (1 - currentEase) * 7));
       const timer = setTimeout(() => { flowerSpawnTimers.delete(timer); spawnRain(i, cycle + 1); }, gap);
       flowerSpawnTimers.add(timer);
     };
@@ -4402,12 +4483,13 @@ function playFlowerBlanketTransition(onMidpoint) {
     const timer = setTimeout(() => {
       flowerSpawnTimers.delete(timer);
       spawnRain(i, 0);
-    }, 40 + rand(i, 20) * 600);
+    // Give every pooled sprite its own non-repeating start time.
+    }, 12 + Math.random() * 470);
     flowerSpawnTimers.add(timer);
   }
 
-  // At this checkpoint all 96 moving flowers cross the 8x12 overlapping
-  // coverage lattice. The slide changes only after that full-viewport pass.
+  // At this checkpoint all 96 moving flowers cross the shuffled, overlapping
+  // coverage field. The slide changes only after that full-viewport pass.
   flowerMidTimer = setTimeout(() => {
     flowerMidTimer = null;
     phase = 'peak';
@@ -4427,10 +4509,19 @@ function playFlowerBlanketTransition(onMidpoint) {
         flowerPoolItems.slice(coverCount).forEach((item, j) => {
           if (!states[coverCount + j].busy) states[coverCount + j].stopped = true;
         });
+
+        // Synchronized drain: no new flowers are spawned from this point.
+        // Let the main group travel naturally at 0.78 px/ms. Once most visible
+        // flowers have fully exited, allow a short grace, then remove every
+        // remaining transition sprite together. A hard deadline prevents a
+        // delayed/isolated sprite from extending the ending indefinitely.
+        drainPollTimer = setInterval(pollSynchronizedDrain, 40);
+        drainDeadlineTimer = setTimeout(finishSynchronizedDrain, 1050);
+        pollSynchronizedDrain();
         maybeFinishNaturally();
       }, rainEaseDuration);
     }, 180);
-  }, coverAt + 190);
+  }, coverAt + 35);
 
   // No hard-stop timeout: cleanup is triggered only after every cover and
   // in-flight rain sprite has naturally finished below the viewport.
