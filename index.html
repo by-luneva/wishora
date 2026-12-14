@@ -63,13 +63,13 @@ button { font: inherit; }
 }
 
 .viewport-stage {
-  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none !important; min-width: 100vw !important;
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  max-width: none;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  min-width: 100vw !important;
+  max-width: none !important;
   height: 100%;
-  height: 100dvh;
+  height: 100dvh !important;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -108,7 +108,6 @@ button { font: inherit; }
   transform: scale(var(--stage-scale, 1));
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  background: transparent;
 }
 
 .slide {
@@ -361,8 +360,6 @@ html.is-tab-hidden .slide *::after {
 }
 #slide3 .slide3-container { min-width: 100%; }
 #slide3 .slide3-items-area { left: 0; right: 0; }
-/* Tall-phone Slide 3 crop: JS measures real item bounds and changes only
-   the outer scroll extent/inner offset; item coordinates and sizes stay intact. */
 
 .slide.slide-scrollable.unlocked {
   overflow-y: auto;
@@ -376,7 +373,7 @@ html.is-tab-hidden .slide *::after {
   transition: opacity .45s ease-out, transform .45s ease-out, visibility .45s ease-out;
 }
 
-.slide3-container { position: relative; width: 100%; height: 165.30cqh; }
+.slide3-container { position: relative; width: 100%; height: 165.30cqh; min-height: 100%; }
 .slide3-items-area, .group-atas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .group-atas { z-index: 15; pointer-events: none; }
 .group-atas * { pointer-events: auto; }
@@ -1765,10 +1762,7 @@ html.is-tab-hidden .slide *::after {
   #slide7.active .s7-bouquet-glow { opacity: 1 !important; }
 }
 
-/* RESPONSIVE GROUP POLICY: SLIDE 5-7
-   Semua elemen mengikuti satu komposisi tengah; tidak ada rail kiri/kanan.
-   Slide tetap menerima pointer di seluruh bidang kanvas dan tidak membatasi
-   interaksi dengan pembagian zona horizontal. */
+/* RESPONSIVE GROUP POLICY: SLIDE 5-7 */
 #slide5, #slide6, #slide7 {
   touch-action: pan-y;
 }
@@ -1795,9 +1789,7 @@ html, body, #viewportStage, .viewport-stage {
 .stage-scale-box { width: 100% !important; height: 100% !important; overflow: visible !important; }
 .slider-container { overflow: visible !important; }
 
-
-/* SLIDE 3 — satu kelompok tengah, tanpa pembatas/rail lateral.
-   Override hanya wrapper slide; ukuran, koordinat, dan transform item tetap asli. */
+/* SLIDE 3 — satu kelompok tengah penuh tinggi viewport (100dvh) tanpa celah atas/bawah. */
 #slide3,
 #slide3 .slide3-container,
 #slide3 .slide3-items-area,
@@ -1829,17 +1821,14 @@ html, body, #viewportStage, .viewport-stage {
   transform-origin: top left;
 }
 
-
-
-/* SLIDE 3 ONLY — expand the slide's horizontal clipping window enough to
-   contain the original left/right flower overhang. Keep the 360px design
-   canvas centered inside it, so every item retains its original coordinates,
-   dimensions, transforms, animation and interaction. Vertical scrolling stays
-   on #slide3 when it is unlocked. */
 #slide3 {
+  top: var(--slide3-viewport-top, 0px) !important;
+  bottom: auto !important;
   width: var(--slide3-viewport-width, 360px) !important;
   min-width: var(--slide3-viewport-width, 360px) !important;
   max-width: none !important;
+  height: var(--slide3-viewport-height, 100%) !important;
+  min-height: var(--slide3-viewport-height, 100%) !important;
   left: var(--slide3-viewport-left, 0px) !important;
   right: auto !important;
   overflow-x: hidden !important;
@@ -1853,6 +1842,8 @@ html, body, #viewportStage, .viewport-stage {
   width: 360px !important;
   min-width: 360px !important;
   max-width: 360px !important;
+  height: 165.30cqh !important;
+  min-height: 100% !important;
   left: var(--slide3-canvas-left, 0px) !important;
   right: auto !important;
 }
@@ -1866,12 +1857,8 @@ html, body, #viewportStage, .viewport-stage {
   right: auto !important;
   transform: none !important;
 }
-/* Items inherit the global proportional stage scale. Do not counter-scale
-   Slide 3: narrow phones must render the composition smaller, using the same
-   360px Infinix reference canvas and original item coordinates. */
 #slide3 .slide3-container,
 #slide7 {
-  /* Single global stage transform only; no second local scale or offset. */
   transform: none !important;
   transform-origin: top left !important;
 }
@@ -1886,19 +1873,12 @@ html, body, #viewportStage, .viewport-stage {
   pointer-events: none !important;
 }
 
-/* SLIDE 3 & 7: lock every direct responsive visual root to the centered group.
-   The viewport cover transform is applied to the slide wrapper only; individual
-   items must never receive left/right rail translation on wide screens. */
 #slide3 [data-responsive-group],
 #slide7 [data-responsive-group] {
   translate: none !important;
 }
 
-/* Keep the viewport as the only crop boundary. Slide 3 retains its native
-   unlocked vertical scroll; Slide 7 remains clipped to its slide viewport. */
 #slide7 { overflow: hidden !important; }
-
-
 </style>
 </head>
 <body>
@@ -2127,367 +2107,81 @@ html, body, #viewportStage, .viewport-stage {
 
 <script>
 // ============================================================================
-// 0. DEVICE-INDEPENDENT PORTRAIT FIT (MASTER: INFINIX HOT 40 PRO 360 x 732)
+// 1. KONSTANTA GLOBAL, UTILITAS DOM, & KONFIGURASI VARIABEL CSS
 // ============================================================================
 const DESIGN_BASE_W = 360;
 const DESIGN_BASE_H = 732;
+const START_SLIDE = 0;
+
 let BASE_W = DESIGN_BASE_W;
 let BASE_H = DESIGN_BASE_H;
 let stageScale = 1;
 let stageOffsetX = 0;
 let stageOffsetY = 0;
 let stageViewportWidth = DESIGN_BASE_W;
-let stageScaleRaf = null;
-let stageResizeObserver = null;
+let currentSlide = START_SLIDE;
 
-function applyProportionalStageScale() {
-  const vv = window.visualViewport;
-  const stageEl = document.getElementById('viewportStage');
-  const scaleBoxEl = document.getElementById('stageScaleBox');
-  const rawWidth = vv && vv.width > 0
-    ? vv.width
-    : (stageEl?.clientWidth || document.documentElement.clientWidth || window.innerWidth || DESIGN_BASE_W);
-  const rawHeight = vv && vv.height > 0
-    ? vv.height
-    : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
-  stageViewportWidth = rawWidth;
+const $ = (id) => document.getElementById(id);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const on = (el, ev, fn, opt) => el?.addEventListener(ev, fn, opt);
+const cssVarKey = (k) => (String(k).startsWith('--') ? String(k) : `--${String(k)}`);
 
-  // DEVICE-INDEPENDENT CONTAIN SCALE (master canvas: Infinix 360 x 732).
-  // Fit the complete portrait canvas inside the actual visible viewport. The
-  // limiting axis decides the scale: short phones are height-limited; wide
-  // phones/tablets/desktops are width- or height-limited as appropriate.
-  // This also keeps tablets and laptops in the same 360:732 portrait ratio.
-  // On a 360px-wide phone, extra height alone cannot enlarge the canvas without
-  // cropping its left/right edges; when extra width is available, the canvas
-  // grows proportionally until the available height becomes the limiting axis.
-  // Keep the same scale/offset for pointer-coordinate conversion below.
-  const availableWidth = Math.max(1, rawWidth);
-  const availableHeight = Math.max(1, rawHeight);
-  const scaleByWidth = availableWidth / DESIGN_BASE_W;
-  const scaleByHeight = availableHeight / DESIGN_BASE_H;
-  const scale = Math.min(scaleByWidth, scaleByHeight);
-  stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
-  BASE_W = DESIGN_BASE_W;
-  BASE_H = DESIGN_BASE_H;
-
-  // Keep Slide 3's viewport window centered inside the 360px design canvas.
-  // Slide 3 and Slide 7 no longer have a second local scale/offset: both use
-  // the same global cover transform as the pointer-coordinate system.
-  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
-  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
-
-  const safeStageScale = Math.max(stageScale, 0.0001);
-  const slide3LogicalViewportWidth = rawWidth / safeStageScale;
-  const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
-  const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
-
-  document.documentElement.style.setProperty('--slide3-fit-scale', '1');
-  document.documentElement.style.setProperty('--slide3-x-compensation', '0px');
-  document.documentElement.style.setProperty('--slide3-y-compensation', '0px');
-  document.documentElement.style.setProperty('--slide7-fit-scale', '1');
-  document.documentElement.style.setProperty('--slide7-x-compensation', '0px');
-  document.documentElement.style.setProperty('--slide7-y-compensation', '0px');
-  document.documentElement.style.setProperty('--slide3-viewport-width', `${slide3LogicalViewportWidth}px`);
-  document.documentElement.style.setProperty('--slide3-viewport-left', `${slide3ViewportLeft}px`);
-  document.documentElement.style.setProperty('--slide3-canvas-left', `${slide3CanvasLeft}px`);
-
-  document.documentElement.style.setProperty('--base-w', `${DESIGN_BASE_W}px`);
-  document.documentElement.style.setProperty('--base-h', `${DESIGN_BASE_H}px`);
-  document.documentElement.style.setProperty('--stage-scale', String(stageScale));
-
-  if (scaleBoxEl) {
-    scaleBoxEl.style.width = `${rawWidth}px`;
-    scaleBoxEl.style.height = `${rawHeight}px`;
-  }
-
-  const container = document.getElementById('sliderContainer');
-  if (container) {
-    container.style.width = `${DESIGN_BASE_W}px`;
-    container.style.height = `${DESIGN_BASE_H}px`;
-    container.style.setProperty('--stage-scale', String(stageScale));
-    container.style.transform = `translate3d(${stageOffsetX}px, ${stageOffsetY}px, 0) scale(${stageScale})`;
-    container.style.transformOrigin = 'top left';
+function applyStyleConfig(configObj, targetEl = document.documentElement) {
+  if (!configObj || !targetEl) return;
+  for (const [k, v] of Object.entries(configObj)) {
+    const key = cssVarKey(k);
+    v === '' || v == null ? targetEl.style.removeProperty(key) : targetEl.style.setProperty(key, String(v));
   }
 }
 
-// ============================================================================
-// RESPONSIVE HORIZONTAL GROUPS
-// Slide 1 dan Slide 3: semua item kelompok tengah.
-// Slide 2: komposisi utama tengah; slide2_item5 dan NEXT menjadi pengecualian.
-// Slide berikutnya: elemen kiri mengikuti tepi kiri, elemen tengah tetap di sumbu tengah,
-// dan elemen kanan mengikuti tepi kanan saat viewport lebih lebar dari desain.
-// Pengelompokan dilakukan pada anak langsung setiap slide agar animasi/transform
-// internal item tetap berjalan tanpa ditimpa.
-// ============================================================================
-const responsiveGroupOriginalTranslate = new WeakMap();
-const responsiveGroupAssignments = new WeakMap();
-
-// Beberapa slide memiliki wrapper selebar kanvas (misalnya slide 3 dan layer
-// permainan). Wrapper seperti ini tidak boleh digeser sebagai satu objek:
-// item visual di dalamnya harus diklasifikasikan satu per satu.
-const RESPONSIVE_WIDE_WRAPPER_RATIO = 0.72;
-const RESPONSIVE_LEFT_LIMIT = 0.40;
-const RESPONSIVE_RIGHT_LIMIT = 0.60;
-
-function getResponsiveGroupRoots(slide) {
-  const result = [];
-  const visited = new Set();
-
-  function walk(parent) {
-    Array.from(parent.children).forEach(el => {
-      if (!(el instanceof HTMLElement) || visited.has(el)) return;
-      visited.add(el);
-
-      const style = getComputedStyle(el);
-      const logicalWidth = el.offsetWidth || 0;
-      const hasPositionedChildren = Array.from(el.children).some(child => {
-        const cs = getComputedStyle(child);
-        return cs.position === 'absolute' || cs.position === 'fixed' || child.children.length > 0;
-      });
-
-      // Full-screen effects, particle layers, and overlays stay viewport-centered.
-      if (el.matches('.s6-falling-layer, .flower-curtain-overlay, .flower-curtain-layer, [data-responsive-group="fixed"]')) return;
-
-      // Descend through non-positioned layout wrappers and wide containers so
-      // their left/center/right contents can each follow the matching screen zone.
-      const isWideWrapper = logicalWidth >= DESIGN_BASE_W * RESPONSIVE_WIDE_WRAPPER_RATIO;
-      const isLayoutWrapper = style.position === 'static' || style.position === 'relative';
-      if (el.children.length && (isWideWrapper || isLayoutWrapper) && hasPositionedChildren) {
-        walk(el);
-        return;
+function createReactiveStyleProxy(rawConfig, applyFn) {
+  return new Proxy(rawConfig, {
+    set(target, prop, value) {
+      const key = cssVarKey(prop);
+      target[key] = value;
+      if (!key.endsWith('-mobile')) {
+        const mobileKey = `${key}-mobile`;
+        if (mobileKey in target && target[mobileKey] !== '') target[mobileKey] = value;
       }
-
-      // Only visual positioned roots are shifted; descendants inherit the shift,
-      // preserving their local animation transforms and internal spacing.
-      if (style.position === 'absolute' || style.position === 'fixed') result.push(el);
-      else if (el.children.length) walk(el);
-    });
-  }
-
-  walk(slide);
-  return result;
-}
-
-function getUntransformedSlideRect(el, slide) {
-  // offsetLeft/offsetTop represent layout coordinates before CSS transforms and
-  // animation transforms, so a group never changes classification mid-animation.
-  let left = 0;
-  let top = 0;
-  let node = el;
-  let guard = 0;
-  while (node && node !== slide && guard++ < 40) {
-    left += node.offsetLeft || 0;
-    top += node.offsetTop || 0;
-    node = node.offsetParent;
-  }
-  if (node !== slide) {
-    const r = el.getBoundingClientRect();
-    const sr = slide.getBoundingClientRect();
-    return { left: (r.left - sr.left) / Math.max(stageScale, 0.0001), width: r.width / Math.max(stageScale, 0.0001) };
-  }
-  return { left, width: el.offsetWidth || 0 };
-}
-
-function syncResponsiveItemGroups() {
-  const root = document.getElementById('sliderContainer');
-  if (!root || !stageScale) return;
-
-  // The extra logical width is the responsive side rail space created by FIT.
-  // Half is assigned to each side; center objects remain on the original axis.
-  const extraLogical = Math.max(0, (stageViewportWidth - DESIGN_BASE_W * stageScale) / stageScale);
-  const sideShift = extraLogical / 2;
-  const leftShift = -sideShift;
-  const rightShift = sideShift;
-
-  root.querySelectorAll('.slide').forEach(slide => {
-    const roots = getResponsiveGroupRoots(slide);
-
-    // SLIDE 3: kunci seluruh elemen pada koordinat desain aslinya sebagai
-    // satu komposisi tengah. Jangan pernah memberi translasi kiri/kanan.
-    // Reset hanya properti responsive translate; transform/animasi asli item
-    // tetap utuh sehingga posisi dan interaksi puzzle tidak berubah.
-    if (slide.id === 'slide3' || slide.id === 'slide7') {
-      roots.forEach(el => {
-        if (!responsiveGroupOriginalTranslate.has(el)) {
-          responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
-        }
-        el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
-        el.dataset.responsiveGroup = 'center';
-        responsiveGroupAssignments.set(el, 'center');
-      });
-      return;
-    }
-
-    roots.forEach(el => {
-      if (!responsiveGroupOriginalTranslate.has(el)) {
-        responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
-      }
-      el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
-    });
-
-    // Read the unshifted layout after reset; classify every slide, not only the
-    // currently active slide. This makes the first activation already correct.
-    roots.forEach(el => {
-      const rect = getUntransformedSlideRect(el, slide);
-      const centerX = rect.left + rect.width / 2;
-      let group = 'center';
-
-      // Tahap penataan bertahap: Slide 1 dan Slide 2 dipusatkan sebagai satu
-      // komposisi. Hanya dekorasi slide2_item5 dan tombol NEXT yang mengikuti
-      // rail kiri/kanan. Ini mencegah item yang mengambang di tengah ikut
-      // tertarik ke sisi layar pada perangkat dengan rasio berbeda.
-      const slideNumber = Number((slide.getAttribute('aria-label') || '').replace(/[^0-9]/g, ''));
-      const isSlide1 = slideNumber === 1;
-      const isSlide2 = slide.id === 'slide2' || slideNumber === 2;
-      const isSlide3 = slide.id === 'slide3' || slideNumber === 3;
-      const isSlide4 = slide.id === 'slide4' || slideNumber === 4;
-      const isSlide5 = slide.id === 'slide5' || slideNumber === 5;
-      const isSlide6 = slide.id === 'slide6' || slideNumber === 6;
-      const isSlide7 = slide.id === 'slide7' || slideNumber === 7;
-      const isSlide2SideException = isSlide2 &&
-        (el.matches('.item2-5-2, #btnNextSlide2, .btn-next-slide'));
-
-      // Slide 4: area pemutar musik di tengah diperlakukan sebagai satu
-      // kelompok tengah. Wrapper kartu pemutar, piringan vinyl, dan buket
-      // dekoratif tidak ikut terdorong ke rail kiri/kanan pada layar lebar.
-      const isSlide4CenterCluster = isSlide4 &&
-        el.matches('.item4-2-wrapper, .item4-3-wrapper, .item5');
-
-      // Slide 1: seluruh komposisi berada pada kelompok tengah.
-      // Slide 2: seluruh komposisi tengah kecuali item2-5 dan tombol NEXT.
-      // Slide 3: seluruh elemen, termasuk puzzle, dekorasi, kamera, foto,
-      // petunjuk, dan tombol, selalu menjadi satu komposisi kelompok tengah.
-      // Tidak ada rail/batas kiri-kanan atau translasi lateral untuk slide 3.
-      // Slide 5, 6, dan 7: seluruh elemen diperlakukan sebagai satu
-      // komposisi tengah. Tidak ada rail kiri/kanan atau translasi lateral.
-      const forceCenter = isSlide1 || isSlide3 || isSlide5 || isSlide6 || isSlide7 ||
-        (isSlide2 && !isSlide2SideException) || isSlide4CenterCluster;
-      if (!forceCenter && !isSlide2SideException) {
-        if (centerX <= DESIGN_BASE_W * RESPONSIVE_LEFT_LIMIT) group = 'left';
-        else if (centerX >= DESIGN_BASE_W * RESPONSIVE_RIGHT_LIMIT) group = 'right';
-      } else if (isSlide2SideException) {
-        group = el.matches('#btnNextSlide2, .btn-next-slide') ? 'right' : 'left';
-      }
-
-      const shift = group === 'left' ? leftShift : group === 'right' ? rightShift : 0;
-      el.dataset.responsiveGroup = group;
-      responsiveGroupAssignments.set(el, group);
-      const original = responsiveGroupOriginalTranslate.get(el);
-      if (shift) {
-        // Keep existing CSS individual-translate values, without overwriting transform.
-        el.style.translate = original && original !== 'none'
-          ? `calc(${original.split(' ')[0]} + ${shift}px) ${original.split(' ')[1] || '0px'}`
-          : `${shift}px 0px`;
-      }
-    });
-  });
-}
-
-function scheduleStageScaleUpdate() {
-  if (stageScaleRaf !== null) return;
-  stageScaleRaf = requestAnimationFrame(() => {
-    stageScaleRaf = null;
-    applyProportionalStageScale();
-    syncResponsiveItemGroups();
-    syncFullBleedSlideBackground();
-    syncSlide3BackgroundScroll();
-    if (typeof currentSlide !== 'undefined' && currentSlide === 2) {
-      requestAnimationFrame(() => slide3TallCrop?.update());
-    }
-    if (typeof currentSlide !== 'undefined') {
-      if (currentSlide === 3 && typeof syncS4Garland === 'function') syncS4Garland();
-      if (currentSlide === 4 && typeof refreshSlide5Layout === 'function') refreshSlide5Layout();
-      if (currentSlide === 5 && typeof syncSlide6BasketBounds === 'function') syncSlide6BasketBounds(true);
+      applyFn(target);
+      return true;
+    },
+    deleteProperty(target, prop) {
+      delete target[cssVarKey(prop)];
+      applyFn(target);
+      return true;
     }
   });
 }
 
-applyProportionalStageScale();
-syncResponsiveItemGroups();
+function bindPointerDrag(el, { onStart, onMove, onEnd }) {
+  if (!el) return;
+  let activeId = null;
+  const toStagePoint = (e) => ({
+    x: (e.clientX - stageOffsetX) / stageScale,
+    y: (e.clientY - stageOffsetY) / stageScale
+  });
 
-// ============================================================================
-// BACKGROUND SLIDE: pertahankan sumber dan aturan asli masing-masing slide.
-// Lapisan viewport generik dikosongkan; Slide 3 memakai aset background asli
-// dengan rasio intrinsik dan perilaku CSS original, tanpa stretch 100% 100%.
-// ============================================================================
-function clearViewportBackgroundLayer(layer) {
-  if (!layer) return;
-  layer.style.backgroundImage = 'none';
-  layer.style.backgroundColor = 'transparent';
-  layer.style.backgroundSize = 'cover';
-  layer.style.backgroundPosition = 'center center';
-  layer.style.backgroundRepeat = 'no-repeat';
-  layer.style.backgroundAttachment = 'scroll';
-  layer.style.backgroundOrigin = 'border-box';
-  layer.style.backgroundClip = 'border-box';
-  layer.style.height = '100%';
-  layer.style.transform = 'none';
+  on(el, 'pointerdown', (e) => {
+    if (activeId !== null || onStart?.(e, toStagePoint(e)) === false) return;
+    activeId = e.pointerId;
+    el.setPointerCapture?.(e.pointerId);
+  });
+
+  on(el, 'pointermove', (e) => {
+    if (e.pointerId === activeId) onMove?.(e, toStagePoint(e));
+  });
+
+  const finish = (e) => {
+    if (e.pointerId !== activeId) return;
+    activeId = null;
+    if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    onEnd?.(e);
+  };
+
+  on(el, 'pointerup', finish);
+  on(el, 'pointercancel', finish);
 }
-
-const originalSlideBackgrounds = new WeakMap();
-
-function syncFullBleedSlideBackground() {
-  const backgroundLayer = document.getElementById('viewportBackground');
-  const activeSlide = document.querySelector('.slider-container .slide.active');
-  if (!backgroundLayer) return;
-
-  // Bersihkan properti sebelumnya agar background slide yang baru tidak
-  // tercampur dengan background slide sebelumnya.
-  clearViewportBackgroundLayer(backgroundLayer);
-  if (!activeSlide) return;
-
-  // Background dipisahkan dari kanvas item: salin latar slide aktif ke layer
-  // viewport penuh. Kanvas item tetap memakai skala dan koordinat 360x732.
-  // Ini menghilangkan bidang samping yang berbeda warna tanpa memperbesar,
-  // mengecilkan, atau menggeser item.
-  if (!originalSlideBackgrounds.has(activeSlide)) {
-    const initialStyle = getComputedStyle(activeSlide);
-    originalSlideBackgrounds.set(activeSlide, { image: initialStyle.backgroundImage, color: initialStyle.backgroundColor });
-  }
-  const originalBackground = originalSlideBackgrounds.get(activeSlide);
-  backgroundLayer.style.backgroundImage = originalBackground.image;
-  backgroundLayer.style.backgroundColor = originalBackground.color;
-  backgroundLayer.style.backgroundRepeat = 'no-repeat';
-  backgroundLayer.style.backgroundPosition = 'center center';
-  backgroundLayer.style.backgroundSize = 'cover';
-  backgroundLayer.style.width = '100vw';
-  backgroundLayer.style.height = '100dvh';
-  backgroundLayer.style.left = '0';
-  backgroundLayer.style.top = '0';
-  backgroundLayer.style.zIndex = '0';
-
-  // Slide 3 menggunakan aset background aslinya pada layer viewport. Rasio
-  // gambar dipertahankan; hanya background yang boleh ter-crop oleh cover.
-  if (activeSlide.id === 'slide3') {
-    backgroundLayer.style.backgroundImage = "url('slide3_background.webp')";
-    backgroundLayer.style.backgroundColor = 'transparent';
-    backgroundLayer.style.backgroundSize = 'cover';
-    backgroundLayer.style.backgroundPosition = 'center center';
-  }
-
-  // Latar pada slide dinonaktifkan hanya sebagai duplikasi visual; seluruh
-  // elemen anak, animasi, event, dan interaksi slide tetap utuh.
-  activeSlide.style.backgroundImage = 'none';
-  activeSlide.style.backgroundColor = 'transparent';
-}
-
-const fullBleedBackgroundObserver = new MutationObserver((mutations) => {
-  if (mutations.some(m => m.attributeName === 'class')) { syncFullBleedSlideBackground(); syncResponsiveItemGroups(); }
-});
-const slideRoot = document.getElementById('sliderContainer');
-if (slideRoot) {
-  fullBleedBackgroundObserver.observe(slideRoot, { subtree: true, attributes: true, attributeFilter: ['class'] });
-}
-syncFullBleedSlideBackground();
-window.addEventListener('resize', () => requestAnimationFrame(syncFullBleedSlideBackground), { passive: true });
-window.addEventListener('orientationchange', () => requestAnimationFrame(syncFullBleedSlideBackground), { passive: true });
-// Reveal only after the initial viewport dimensions and all slide groups are measured.
-document.documentElement.classList.add('responsive-layout-ready');
-
-// ============================================================================
-// 1. KONFIGURASI VARIABEL CSS & UTILITAS INTI
-// ============================================================================
-const START_SLIDE = 0;
 
 const giftAndSlide2ZIndexRawConfig = {
   '--s1-item1-z-index': '10',
@@ -2508,23 +2202,17 @@ const slide3NextBtnRawConfig = {
   '--s3-next-transform-mobile': ''
 };
 
-const musicPlayerConfig = {
+const staticLayoutConfig = {
   '--play-btn-top': '0px',
   '--play-btn-left': '-10px',
   '--play-btn-size': '28px',
   '--player-top': '65%',
   '--player-left': '27%',
-  '--player-width': '50%'
-};
-
-const slide4NextBtnConfig = {
+  '--player-width': '50%',
   '--next4-top': '91%',
   '--next4-right': '15%',
   '--next4-bottom': 'auto',
-  '--next4-left': 'auto'
-};
-
-const polaroidConfig = {
+  '--next4-left': 'auto',
   '--grid-top': '3%',
   '--grid-left': '12%',
   '--polaroid-width': '40%',
@@ -2538,10 +2226,7 @@ const polaroidConfig = {
   '--print-left': '70%',
   '--print-width': '22%',
   '--click-hint-top': '71%',
-  '--click-hint-left': '83%'
-};
-
-const slide5TextConfig = {
+  '--click-hint-left': '83%',
   '--slide5-text-top': '14%',
   '--slide5-text-bottom': '10.5%',
   '--slide5-text-left': '24%',
@@ -2721,68 +2406,6 @@ const slide7RawConfig = {
   '--s7-item1-z-index-mobile': ''
 };
 
-const $ = (id) => document.getElementById(id);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const on = (el, ev, fn, opt) => el?.addEventListener(ev, fn, opt);
-const cssVarKey = (k) => (String(k).startsWith('--') ? String(k) : `--${String(k)}`);
-
-function applyStyleConfig(configObj, targetEl = document.documentElement) {
-  if (!configObj || !targetEl) return;
-  for (const [k, v] of Object.entries(configObj)) {
-    const key = cssVarKey(k);
-    v === '' || v == null ? targetEl.style.removeProperty(key) : targetEl.style.setProperty(key, String(v));
-  }
-}
-
-function createReactiveStyleProxy(rawConfig, applyFn) {
-  return new Proxy(rawConfig, {
-    set(target, prop, value) {
-      const key = cssVarKey(prop);
-      target[key] = value;
-      if (!key.endsWith('-mobile')) {
-        const mobileKey = `${key}-mobile`;
-        if (mobileKey in target && target[mobileKey] !== '') target[mobileKey] = value;
-      }
-      applyFn(target);
-      return true;
-    },
-    deleteProperty(target, prop) {
-      delete target[cssVarKey(prop)];
-      applyFn(target);
-      return true;
-    }
-  });
-}
-
-/* Pointer-only drag helper: tanpa global window listener menganggur di background */
-function bindPointerDrag(el, { onStart, onMove, onEnd }) {
-  if (!el) return;
-  let activeId = null;
-
-  on(el, 'pointerdown', (e) => {
-    if (activeId !== null) return;
-    const pt = { x: (e.clientX - stageOffsetX) / stageScale, y: (e.clientY - stageOffsetY) / stageScale };
-    if (onStart?.(e, pt) === false) return;
-    activeId = e.pointerId;
-    el.setPointerCapture?.(e.pointerId);
-  });
-
-  on(el, 'pointermove', (e) => {
-    if (e.pointerId !== activeId) return;
-    onMove?.(e, { x: (e.clientX - stageOffsetX) / stageScale, y: (e.clientY - stageOffsetY) / stageScale });
-  });
-
-  const finish = (e) => {
-    if (e.pointerId !== activeId) return;
-    activeId = null;
-    if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
-    onEnd?.(e);
-  };
-
-  on(el, 'pointerup', finish);
-  on(el, 'pointercancel', finish);
-}
-
 const applyGiftAndSlide2ZIndexConfig = (cfg = giftAndSlide2ZIndexRawConfig) =>
   [document.documentElement, $('sliderContainer'), $('globalGiftBase'), $('draggableItem'), $('slide2'), document.querySelector('#slide2 .item2-2')]
     .forEach((el) => applyStyleConfig(cfg, el));
@@ -2802,7 +2425,7 @@ window.slide6Config = createReactiveStyleProxy(slide6RawConfig, applySlide6Confi
 window.slide7Config = createReactiveStyleProxy(slide7RawConfig, applySlide7Config);
 
 function applyAllConfigs() {
-  applyStyleConfig({ ...musicPlayerConfig, ...slide4NextBtnConfig, ...polaroidConfig, ...slide5TextConfig });
+  applyStyleConfig(staticLayoutConfig);
   applyGiftAndSlide2ZIndexConfig();
   applySlide3NextBtnConfig();
   applySlide5NavConfig();
@@ -2811,9 +2434,237 @@ function applyAllConfigs() {
 }
 
 // ============================================================================
-// 2. SLIDE 1 (TUTUP KADO INTERAKTIF — TERKALIBRASI STAGE SCALE)
+// 2. SKALA KANVAS PROPORSIONAL, PENGELOMPOKAN RESPONSIF, & BACKGROUND VIEWPORT
+// ============================================================================
+const RESPONSIVE_WIDE_WRAPPER_RATIO = 0.72;
+const RESPONSIVE_LEFT_LIMIT = 0.40;
+const RESPONSIVE_RIGHT_LIMIT = 0.60;
+const responsiveGroupOriginalTranslate = new WeakMap();
+const originalSlideBackgrounds = new WeakMap();
+let stageScaleRaf = null;
+
+function applyProportionalStageScale() {
+  const vv = window.visualViewport;
+  const stageEl = $('viewportStage');
+  const scaleBoxEl = $('stageScaleBox');
+  const rawWidth = vv?.width > 0
+    ? vv.width
+    : (stageEl?.clientWidth || document.documentElement.clientWidth || window.innerWidth || DESIGN_BASE_W);
+  const rawHeight = vv?.height > 0
+    ? vv.height
+    : (stageEl?.clientHeight || document.documentElement.clientHeight || window.innerHeight || DESIGN_BASE_H);
+
+  stageViewportWidth = rawWidth;
+  const scale = Math.min(Math.max(1, rawWidth) / DESIGN_BASE_W, Math.max(1, rawHeight) / DESIGN_BASE_H);
+  stageScale = scale > 0 && Number.isFinite(scale) ? scale : 1;
+  BASE_W = DESIGN_BASE_W;
+  BASE_H = DESIGN_BASE_H;
+
+  stageOffsetX = (rawWidth - DESIGN_BASE_W * stageScale) / 2;
+  stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
+
+  const invScale = 1 / Math.max(stageScale, 0.0001);
+  const slide3LogicalViewportWidth = rawWidth * invScale;
+  const slide3LogicalViewportHeight = rawHeight * invScale;
+  const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
+  const slide3ViewportTop = (DESIGN_BASE_H - slide3LogicalViewportHeight) / 2;
+  const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
+
+  applyStyleConfig({
+    '--slide3-fit-scale': '1',
+    '--slide3-x-compensation': '0px',
+    '--slide3-y-compensation': '0px',
+    '--slide7-fit-scale': '1',
+    '--slide7-x-compensation': '0px',
+    '--slide7-y-compensation': '0px',
+    '--slide3-viewport-width': `${slide3LogicalViewportWidth}px`,
+    '--slide3-viewport-height': `${slide3LogicalViewportHeight}px`,
+    '--slide3-viewport-left': `${slide3ViewportLeft}px`,
+    '--slide3-viewport-top': `${slide3ViewportTop}px`,
+    '--slide3-canvas-left': `${slide3CanvasLeft}px`,
+    '--base-w': `${DESIGN_BASE_W}px`,
+    '--base-h': `${DESIGN_BASE_H}px`,
+    '--stage-scale': String(stageScale)
+  });
+
+  if (scaleBoxEl) {
+    scaleBoxEl.style.width = `${rawWidth}px`;
+    scaleBoxEl.style.height = `${rawHeight}px`;
+  }
+
+  const container = $('sliderContainer');
+  if (container) {
+    container.style.width = `${DESIGN_BASE_W}px`;
+    container.style.height = `${DESIGN_BASE_H}px`;
+    container.style.setProperty('--stage-scale', String(stageScale));
+    container.style.transform = `translate3d(${stageOffsetX}px, ${stageOffsetY}px, 0) scale(${stageScale})`;
+    container.style.transformOrigin = 'top left';
+  }
+}
+
+function getResponsiveGroupRoots(slide) {
+  const result = [];
+  const visited = new Set();
+
+  function walk(parent) {
+    for (const el of parent.children) {
+      if (!(el instanceof HTMLElement) || visited.has(el)) continue;
+      visited.add(el);
+      if (el.matches('.s6-falling-layer, .flower-curtain-overlay, .flower-curtain-layer, [data-responsive-group="fixed"]')) continue;
+
+      const style = getComputedStyle(el);
+      const isWideWrapper = (el.offsetWidth || 0) >= DESIGN_BASE_W * RESPONSIVE_WIDE_WRAPPER_RATIO;
+      const isLayoutWrapper = style.position === 'static' || style.position === 'relative';
+      const hasPositionedChildren = Array.from(el.children).some((child) => {
+        const cs = getComputedStyle(child);
+        return cs.position === 'absolute' || cs.position === 'fixed' || child.children.length > 0;
+      });
+
+      if (el.children.length && (isWideWrapper || isLayoutWrapper) && hasPositionedChildren) {
+        walk(el);
+      } else if (style.position === 'absolute' || style.position === 'fixed') {
+        result.push(el);
+      } else if (el.children.length) {
+        walk(el);
+      }
+    }
+  }
+
+  walk(slide);
+  return result;
+}
+
+function getUntransformedSlideRect(el, slide) {
+  let left = 0;
+  let node = el;
+  let guard = 0;
+  while (node && node !== slide && guard++ < 40) {
+    left += node.offsetLeft || 0;
+    node = node.offsetParent;
+  }
+  if (node !== slide) {
+    const r = el.getBoundingClientRect();
+    const sr = slide.getBoundingClientRect();
+    const inv = 1 / Math.max(stageScale, 0.0001);
+    return { left: (r.left - sr.left) * inv, width: r.width * inv };
+  }
+  return { left, width: el.offsetWidth || 0 };
+}
+
+function syncResponsiveItemGroups() {
+  const root = $('sliderContainer');
+  if (!root || !stageScale) return;
+
+  const sideShift = Math.max(0, (stageViewportWidth - DESIGN_BASE_W * stageScale) / stageScale) / 2;
+
+  root.querySelectorAll('.slide').forEach((slide) => {
+    const roots = getResponsiveGroupRoots(slide);
+    if (slide.id === 'slide3' || slide.id === 'slide7') {
+      roots.forEach((el) => {
+        if (!responsiveGroupOriginalTranslate.has(el)) responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
+        el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
+        el.dataset.responsiveGroup = 'center';
+      });
+      return;
+    }
+
+    roots.forEach((el) => {
+      if (!responsiveGroupOriginalTranslate.has(el)) responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
+      el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
+    });
+
+    const slideNumber = Number((slide.getAttribute('aria-label') || '').replace(/[^0-9]/g, ''));
+    const isSlide1 = slideNumber === 1;
+    const isSlide2 = slide.id === 'slide2' || slideNumber === 2;
+    const isSlide4 = slide.id === 'slide4' || slideNumber === 4;
+    const isCenteredSlide = isSlide1 || slide.id === 'slide5' || slideNumber === 5 || slide.id === 'slide6' || slideNumber === 6;
+
+    roots.forEach((el) => {
+      const rect = getUntransformedSlideRect(el, slide);
+      const centerX = rect.left + rect.width / 2;
+      const isSlide2SideException = isSlide2 && el.matches('.item2-5-2, #btnNextSlide2, .btn-next-slide');
+      const isSlide4CenterCluster = isSlide4 && el.matches('.item4-2-wrapper, .item4-3-wrapper, .item5');
+      const forceCenter = isCenteredSlide || (isSlide2 && !isSlide2SideException) || isSlide4CenterCluster;
+
+      let group = 'center';
+      if (isSlide2SideException) {
+        group = el.matches('#btnNextSlide2, .btn-next-slide') ? 'right' : 'left';
+      } else if (!forceCenter) {
+        if (centerX <= DESIGN_BASE_W * RESPONSIVE_LEFT_LIMIT) group = 'left';
+        else if (centerX >= DESIGN_BASE_W * RESPONSIVE_RIGHT_LIMIT) group = 'right';
+      }
+
+      const shift = group === 'left' ? -sideShift : group === 'right' ? sideShift : 0;
+      el.dataset.responsiveGroup = group;
+      const original = responsiveGroupOriginalTranslate.get(el);
+      if (shift) {
+        el.style.translate = original && original !== 'none'
+          ? `calc(${original.split(' ')[0]} + ${shift}px) ${original.split(' ')[1] || '0px'}`
+          : `${shift}px 0px`;
+      }
+    });
+  });
+}
+
+function syncFullBleedSlideBackground() {
+  const backgroundLayer = $('viewportBackground');
+  const activeSlide = document.querySelector('.slider-container .slide.active');
+  if (!backgroundLayer) return;
+
+  Object.assign(backgroundLayer.style, {
+    backgroundImage: 'none',
+    backgroundColor: 'transparent',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center center',
+    backgroundRepeat: 'no-repeat',
+    backgroundAttachment: 'scroll',
+    backgroundOrigin: 'border-box',
+    backgroundClip: 'border-box',
+    width: '100vw',
+    height: '100dvh',
+    left: '0',
+    top: '0',
+    zIndex: '0',
+    transform: 'none'
+  });
+  if (!activeSlide) return;
+
+  if (!originalSlideBackgrounds.has(activeSlide)) {
+    const cs = getComputedStyle(activeSlide);
+    originalSlideBackgrounds.set(activeSlide, { image: cs.backgroundImage, color: cs.backgroundColor });
+  }
+  const orig = originalSlideBackgrounds.get(activeSlide);
+  backgroundLayer.style.backgroundImage = activeSlide.id === 'slide3' ? "url('slide3_background.webp')" : orig.image;
+  backgroundLayer.style.backgroundColor = activeSlide.id === 'slide3' ? 'transparent' : orig.color;
+
+  activeSlide.style.backgroundImage = 'none';
+  activeSlide.style.backgroundColor = 'transparent';
+}
+
+function scheduleStageScaleUpdate() {
+  if (stageScaleRaf !== null) return;
+  stageScaleRaf = requestAnimationFrame(() => {
+    stageScaleRaf = null;
+    applyProportionalStageScale();
+    syncResponsiveItemGroups();
+    syncFullBleedSlideBackground();
+    if (currentSlide === 3) syncS4Garland();
+    else if (currentSlide === 4) refreshSlide5Layout();
+    else if (currentSlide === 5) syncSlide6BasketBounds(true);
+  });
+}
+
+applyProportionalStageScale();
+syncResponsiveItemGroups();
+syncFullBleedSlideBackground();
+document.documentElement.classList.add('responsive-layout-ready');
+
+// ============================================================================
+// 3. SLIDE 1 (TUTUP KADO INTERAKTIF) & SLIDE 2 (DEKORASI KELUAR DARI KADO)
 // ============================================================================
 let s1LidTimer = null;
+let slide2NextTimer = null;
+let slide2GpuTimer = null;
 
 function hibernateSlide1() {
   clearTimeout(s1LidTimer);
@@ -2843,17 +2694,14 @@ function initSlide1() {
       if (currentSlide !== 0) return;
       const halfW = BASE_W * 0.45;
       const halfH = BASE_H * 0.45;
-      const dx = (p.x - startScreenX) * invScale;
-      const dy = (p.y - startScreenY) * invScale;
-      cx = Math.max(-halfW, Math.min(halfW, baseX + dx));
-      cy = Math.max(-halfH, Math.min(halfH, baseY + dy));
+      cx = Math.max(-halfW, Math.min(halfW, baseX + (p.x - startScreenX) * invScale));
+      cy = Math.max(-halfH, Math.min(halfH, baseY + (p.y - startScreenY) * invScale));
       lid.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
     },
     onEnd() {
       if (currentSlide !== 0) return;
       clearTimeout(s1LidTimer);
-      const threshold = Math.max(45, BASE_H * 0.085);
-      if (Math.hypot(cx, cy) > threshold) {
+      if (Math.hypot(cx, cy) > Math.max(45, BASE_H * 0.085)) {
         startBirthdayAudio?.();
         lid.style.transition = 'transform .4s ease, opacity .4s ease';
         lid.style.transform = `translate3d(${cx}px, ${cy}px, 0) scale(1.2) rotate(15deg)`;
@@ -2872,12 +2720,6 @@ function initSlide1() {
   });
 }
 
-// ============================================================================
-// 3. SLIDE 2 (DEKORASI KELUAR DARI KADO)
-// ============================================================================
-let slide2NextTimer = null;
-let slide2GpuTimer = null;
-
 function setSlide2WillChange(flag) {
   $$('#slide2 .item-base').forEach((el) => { el.style.willChange = flag ? 'transform, opacity' : 'auto'; });
 }
@@ -2885,22 +2727,14 @@ function setSlide2WillChange(flag) {
 function scheduleSlide2Next(isActive) {
   clearTimeout(slide2NextTimer);
   clearTimeout(slide2GpuTimer);
-  slide2NextTimer = null;
-  slide2GpuTimer = null;
-  if (!isActive) {
-    setSlide2WillChange(false);
-    return;
-  }
+  slide2NextTimer = slide2GpuTimer = null;
+  if (!isActive) return setSlide2WillChange(false);
+
   const btn2 = $('btnNextSlide2');
   btn2.classList.remove('show');
   setSlide2WillChange(true);
-  slide2NextTimer = setTimeout(() => {
-    if (currentSlide === 1) btn2.classList.add('show');
-  }, 3300);
-  slide2GpuTimer = setTimeout(() => {
-    slide2GpuTimer = null;
-    setSlide2WillChange(false);
-  }, 3400);
+  slide2NextTimer = setTimeout(() => { if (currentSlide === 1) btn2.classList.add('show'); }, 3300);
+  slide2GpuTimer = setTimeout(() => { slide2GpuTimer = null; setSlide2WillChange(false); }, 3400);
 }
 
 function initSlide2() {
@@ -2908,7 +2742,7 @@ function initSlide2() {
 }
 
 // ============================================================================
-// 4. SLIDE 3 (PUZZLE GPU-DRAG TERKALIBRASI SCALE, DELTA-TIME TYPEWRITER, & KAMERA)
+// 4. SLIDE 3 (PUZZLE, TYPEWRITER, & KAMERA POLAROID)
 // ============================================================================
 const msgText = 'Makasih ya udah selalu nemenin hari-hari aku, jadi tempat pulang paling nyaman pas lagi capek-capeknya. Kamu itu bener-bener hadiah terindah yang pernah ada di hidup aku. Semoga ke depannya kita bisa terus tumbuh bareng, saling menguatkan, dan ngelewatin semua hal hebat bersama. Tetap jadi versi terbaik kamu ya';
 let s3TypedIdx = 0;
@@ -2961,18 +2795,12 @@ function runSlide3Typewriter() {
   const step = (ts) => {
     if (currentSlide !== 2) { s3TypeRaf = null; return; }
     if (!lastTs) lastTs = ts;
-    const dt = Math.min(ts - lastTs, 50);
+    elapsed += Math.min(ts - lastTs, 50);
     lastTs = ts;
-    elapsed += dt;
 
     if (!started) {
-      if (elapsed >= startDelay) {
-        started = true;
-        elapsed = 0;
-      } else {
-        s3TypeRaf = requestAnimationFrame(step);
-        return;
-      }
+      if (elapsed >= startDelay) { started = true; elapsed = 0; }
+      else { s3TypeRaf = requestAnimationFrame(step); return; }
     }
 
     while (elapsed >= 25 && s3TypedIdx < msgText.length) {
@@ -3005,13 +2833,14 @@ function initSlide3() {
     { top: '34%', left: '26%', trans: 'rotate(-2deg)' }
   ].sort(() => Math.random() - 0.5);
 
+  const getSlide3LocalScale = () => Number(getComputedStyle(document.documentElement).getPropertyValue('--slide3-fit-scale')) || 1;
+
   pieces.forEach((pc, i) => {
     let baseDx = 0, baseDy = 0, curDx = 0, curDy = 0;
     let startX = 0, startY = 0;
     let minDx = 0, maxDx = 0, minDy = 0, maxDy = 0;
     let startLeftLogical = 0, startTopLogical = 0;
     let boardLeftLogical = 0, boardTopLogical = 0;
-    let invScale = 1;
     let snapRadius = 40;
 
     Object.assign(pc.style, { top: basePos[i].top, left: basePos[i].left, transform: basePos[i].trans });
@@ -3019,8 +2848,7 @@ function initSlide3() {
     bindPointerDrag(pc, {
       onStart(_, p) {
         if (currentSlide !== 2 || pc.classList.contains('snapped')) return false;
-        const slide3LocalScale = Number(getComputedStyle(document.documentElement).getPropertyValue('--slide3-fit-scale')) || 1;
-        invScale = 1 / Math.max(stageScale * slide3LocalScale, 0.0001);
+        const invScale = 1 / Math.max(stageScale * getSlide3LocalScale(), 0.0001);
         pc.style.willChange = 'transform';
         pc.style.zIndex = '30';
         pc.style.transform = `translate3d(${baseDx}px, ${baseDy}px, 0)`;
@@ -3028,10 +2856,8 @@ function initSlide3() {
         const r = pc.getBoundingClientRect();
         const ar = area.getBoundingClientRect();
         const br = board.getBoundingClientRect();
-
         const pieceW = r.width * invScale;
         const pieceH = r.height * invScale;
-        const boardW = br.width * invScale;
 
         startX = p.x;
         startY = p.y;
@@ -3039,11 +2865,10 @@ function initSlide3() {
         startTopLogical = (r.top - ar.top) * invScale;
         boardLeftLogical = (br.left - ar.left) * invScale;
         boardTopLogical = (br.top - ar.top) * invScale;
-        snapRadius = Math.max(36, boardW * 0.16);
+        snapRadius = Math.max(36, br.width * invScale * 0.16);
 
         const areaW = area.offsetWidth || BASE_W;
         const areaH = area.offsetHeight || 1210;
-
         minDx = baseDx + (-startLeftLogical - pieceW * 0.25);
         maxDx = baseDx + (areaW - (startLeftLogical + pieceW) + pieceW * 0.25);
         minDy = baseDy + (-startTopLogical - pieceH * 0.15);
@@ -3053,14 +2878,9 @@ function initSlide3() {
       },
       onMove(_, p) {
         if (currentSlide !== 2) return;
-        // bindPointerDrag sudah mengubah koordinat layar ke koordinat desain.
-        // Gunakan delta langsung agar jari dan potongan puzzle bergerak 1:1
-        // pada HP kecil maupun besar; jangan membagi stageScale dua kali.
-        const slide3LocalScale = Number(getComputedStyle(document.documentElement).getPropertyValue('--slide3-fit-scale')) || 1;
-        const dx = (p.x - startX) / Math.max(slide3LocalScale, 0.0001);
-        const dy = (p.y - startY) / Math.max(slide3LocalScale, 0.0001);
-        curDx = Math.max(minDx, Math.min(maxDx, baseDx + dx));
-        curDy = Math.max(minDy, Math.min(maxDy, baseDy + dy));
+        const localScale = Math.max(getSlide3LocalScale(), 0.0001);
+        curDx = Math.max(minDx, Math.min(maxDx, baseDx + (p.x - startX) / localScale));
+        curDy = Math.max(minDy, Math.min(maxDy, baseDy + (p.y - startY) / localScale));
         pc.style.transform = `translate3d(${curDx}px, ${curDy}px, 0)`;
       },
       onEnd() {
@@ -3105,6 +2925,7 @@ function initSlide3() {
   if (camFlash && viewportStage && camFlash.parentElement !== viewportStage) {
     viewportStage.insertBefore(camFlash, viewportStage.firstChild);
   }
+
   const printBox = $('printingPhotoContainer');
   const polaroidPhotos = $$('.polaroid-photo');
   const photoSources = polaroidPhotos.map((img) => img.getAttribute('src'));
@@ -3163,7 +2984,7 @@ function initSlide3() {
 }
 
 // ============================================================================
-// 5. SLIDE 4 (SONG FOR YOU & PEMUTAR MUSIK — SEEKBAR TERKALIBRASI SCALE)
+// 5. SLIDE 4 (SONG FOR YOU & PEMUTAR MUSIK)
 // ============================================================================
 const noteReasonFullText = 'Setiap denger lagu ini, yang langsung kepikiran cuma kamu. Vibes-nya selalu bikin aku ngerasa tenang dan inget semua momen bareng kamu. Makasih ya udah selalu jadi rumah paling nyaman buat aku, hari ini dan seterusnya.';
 const s4AnimSel = '.song-title-container, .item4-7, .item4-7-2, .item4-2-wrapper, .item4-3-wrapper, .item4-6-wrapper, .item5, .item4-1-wrapper, .item4-4';
@@ -3277,12 +3098,8 @@ function syncS4Garland() {
   const topEl = $('item4_7_top');
   const botEl = $('item4_7_bottom');
   const trk = $('musicProgressTrack');
-  const logicalW = trk ? trk.offsetWidth : 0;
-  const topH = topEl ? topEl.offsetHeight : 0;
-  const topY = topEl ? topEl.offsetTop : 0;
-
-  if (logicalW > 0) cachedTrackLogicalWidth = logicalW;
-  if (botEl && topH > 0) botEl.style.top = `${topY + topH - 1}px`;
+  if (trk?.offsetWidth > 0) cachedTrackLogicalWidth = trk.offsetWidth;
+  if (botEl && topEl?.offsetHeight > 0) botEl.style.top = `${topEl.offsetTop + topEl.offsetHeight - 1}px`;
 }
 
 function startNoteReasonTypewriter() {
@@ -3296,9 +3113,8 @@ function startNoteReasonTypewriter() {
   const step = (ts) => {
     if (currentSlide !== 3) { noteRaf = null; return; }
     if (!lastTs) lastTs = ts;
-    const dt = Math.min(ts - lastTs, 50);
+    elapsed += Math.min(ts - lastTs, 50);
     lastTs = ts;
-    elapsed += dt;
 
     while (elapsed >= interval && noteIdx < noteReasonFullText.length) {
       elapsed -= interval;
@@ -3409,10 +3225,9 @@ function initSlide4() {
   const seekByClientX = (clientX) => {
     if (trackScreenWidth <= 0) return;
     const invScale = stageScale > 0 ? 1 / stageScale : 1;
-    const localPointerX = (clientX - trackScreenLeft) * invScale;
     const logicalW = cachedTrackLogicalWidth || (trackScreenWidth * invScale);
     if (logicalW <= 0) return;
-    const ratio = Math.min(1, Math.max(0, localPointerX / logicalW));
+    const ratio = Math.min(1, Math.max(0, ((clientX - trackScreenLeft) * invScale) / logicalW));
     if (!useFallback && Number.isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = ratio * audio.duration;
       updateMusicUI(audio.currentTime, audio.duration);
@@ -3608,9 +3423,8 @@ function startSlide5PageTypewriter(idx, startDelay = 220) {
   const step = (ts) => {
     if (currentSlide !== 4) { s5Raf = null; return; }
     if (!lastTs) lastTs = ts;
-    const dt = Math.min(ts - lastTs, 50);
+    elapsed += Math.min(ts - lastTs, 50);
     lastTs = ts;
-    elapsed += dt;
 
     while (elapsed >= wait && i < text.length) {
       elapsed -= wait;
@@ -3668,7 +3482,7 @@ function initSlide5() {
 }
 
 // ============================================================================
-// 7. SLIDE 6 (MINI GAME TANGKAP BUNGA KE KERANJANG — LOGICAL BASE_W x BASE_H)
+// 7. SLIDE 6 (MINI GAME TANGKAP BUNGA KE KERANJANG)
 // ============================================================================
 const S6_TARGET_FLOWERS = 10;
 const S6_MAX_LIVES = 3;
@@ -3764,15 +3578,14 @@ function initSlide6CaughtSlots() {
 }
 
 function resetSlide6CaughtSlots() {
-  for (let i = 0; i < s6CaughtSlotEls.length; i++) {
-    s6CaughtSlotEls[i].classList.remove('is-caught');
-    s6CaughtSlotEls[i].style.willChange = 'auto';
+  for (const el of s6CaughtSlotEls) {
+    el.classList.remove('is-caught');
+    el.style.willChange = 'auto';
   }
 }
 
 function acquireSlide6FlowerNode(typeIdx) {
-  const pool = s6FlowerPoolsByType[typeIdx];
-  let img = pool?.pop();
+  let img = s6FlowerPoolsByType[typeIdx]?.pop();
   if (!img) {
     img = document.createElement('img');
     img.src = S6_FLOWER_SOURCES[typeIdx];
@@ -3803,20 +3616,24 @@ function updateSlide6Metrics() {
   const basketEl = s6Els.basket || $('s6BasketGroup');
   if (!slideEl || !basketEl) return;
 
-  const viewW = BASE_W;
-  const viewH = BASE_H;
-  const basketW = basketEl.offsetWidth || Math.min(viewW * 0.46, 210);
+  const basketW = basketEl.offsetWidth || Math.min(BASE_W * 0.46, 210);
   const basketH = basketEl.offsetHeight || Math.round(basketW * 0.92);
-  const basketTop = basketEl.offsetTop || (viewH - basketH - 22);
-  const maxX = Math.max(0, viewW - basketW);
+  const basketTop = basketEl.offsetTop || (BASE_H - basketH - 22);
   const rawFlowerVar = getComputedStyle(slideEl).getPropertyValue('--s6-flower-size').trim();
   const parsedVal = parseFloat(rawFlowerVar);
-  let flowerSize = BASE_W * 0.32;
-  if (Number.isFinite(parsedVal) && parsedVal > 0) {
-    flowerSize = rawFlowerVar.endsWith('cqw') ? (BASE_W * parsedVal) / 100 : parsedVal;
-  }
+  const flowerSize = Number.isFinite(parsedVal) && parsedVal > 0
+    ? (rawFlowerVar.endsWith('cqw') ? (BASE_W * parsedVal) / 100 : parsedVal)
+    : BASE_W * 0.32;
 
-  Object.assign(s6Metrics, { viewW, viewH, basketW, basketH, basketTop, maxX, flowerSize });
+  Object.assign(s6Metrics, {
+    viewW: BASE_W,
+    viewH: BASE_H,
+    basketW,
+    basketH,
+    basketTop,
+    maxX: Math.max(0, BASE_W - basketW),
+    flowerSize
+  });
 }
 
 function updateSlide6Hud() {
@@ -3826,7 +3643,7 @@ function updateSlide6Hud() {
   }
   if (s6Lives !== s6RenderedLives) {
     s6RenderedLives = s6Lives;
-    for (let i = 0; i < s6Els.hearts.length; i++) s6Els.hearts[i].classList.toggle('s6-heart-lost', i >= s6Lives);
+    s6Els.hearts.forEach((heart, i) => heart.classList.toggle('s6-heart-lost', i >= s6Lives));
   }
 }
 
@@ -3854,7 +3671,7 @@ function syncSlide6BasketBounds(keepRatio = true) {
   if (!basketEl) return;
 
   updateSlide6Metrics();
-  const maxX = s6Metrics.maxX;
+  const { maxX } = s6Metrics;
   if (keepRatio) s6BasketX = maxX * s6BasketRatio;
   s6BasketX = Math.min(maxX, Math.max(0, s6BasketX));
   s6BasketRatio = maxX > 0 ? s6BasketX / maxX : 0.5;
@@ -3884,13 +3701,11 @@ function spawnSlide6Flower() {
 
   let x = margin + Math.random() * spawnSpan;
   if (s6LastSpawnX !== null && spawnSpan > 10) {
-    for (let attempt = 0; attempt < 8; attempt++) {
-      if (Math.abs(x - s6LastSpawnX) >= minHorizontalGap) break;
+    for (let attempt = 0; attempt < 8 && Math.abs(x - s6LastSpawnX) < minHorizontalGap; attempt++) {
       x = margin + Math.random() * spawnSpan;
     }
   }
   s6LastSpawnX = x;
-  const y = -size - 12;
 
   let pick = Math.floor(Math.random() * S6_FLOWER_SOURCES.length);
   if (pick === s6LastFlowerIdx && S6_FLOWER_SOURCES.length > 1) pick = (pick + 1) % S6_FLOWER_SOURCES.length;
@@ -3898,27 +3713,20 @@ function spawnSlide6Flower() {
   const src = S6_FLOWER_SOURCES[pick];
 
   const img = acquireSlide6FlowerNode(pick);
+  const y = -size - 12;
   const rot = (Math.random() - 0.5) * 26;
   img.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`;
 
-  const speed = Math.max(85, viewH * 0.14) + Math.random() * 35;
-  const rotSpeed = (Math.random() - 0.5) * 28;
-  s6ActiveFlowers.push({ el: img, src, x, y, size, speed, rot, rotSpeed });
-}
-
-function triggerSlide6GameOver() {
-  stopSlide6Game();
-  clearSlide6ActiveFlowers();
-  s6Els.gameOverModal?.classList.add('show');
-}
-
-function completeSlide6Game() {
-  stopSlide6Game();
-  clearSlide6ActiveFlowers();
-  s6TransitionTimer = setTimeout(() => {
-    s6TransitionTimer = null;
-    if (currentSlide === 5) showSlide(6);
-  }, 520);
+  s6ActiveFlowers.push({
+    el: img,
+    src,
+    x,
+    y,
+    size,
+    speed: Math.max(85, viewH * 0.14) + Math.random() * 35,
+    rot,
+    rotSpeed: (Math.random() - 0.5) * 28
+  });
 }
 
 function stepSlide6Loop(ts) {
@@ -3954,7 +3762,15 @@ function stepSlide6Loop(ts) {
       releaseSlide6FlowerNode(f.el);
       s6ActiveFlowers.splice(i, 1);
       addCaughtFlowerToBasket(f.src);
-      if (s6CaughtCount >= S6_TARGET_FLOWERS) { completeSlide6Game(); return; }
+      if (s6CaughtCount >= S6_TARGET_FLOWERS) {
+        stopSlide6Game();
+        clearSlide6ActiveFlowers();
+        s6TransitionTimer = setTimeout(() => {
+          s6TransitionTimer = null;
+          if (currentSlide === 5) showSlide(6);
+        }, 520);
+        return;
+      }
       continue;
     }
 
@@ -3963,7 +3779,12 @@ function stepSlide6Loop(ts) {
       s6ActiveFlowers.splice(i, 1);
       s6Lives = Math.max(0, s6Lives - 1);
       updateSlide6Hud();
-      if (s6Lives <= 0) { triggerSlide6GameOver(); return; }
+      if (s6Lives <= 0) {
+        stopSlide6Game();
+        clearSlide6ActiveFlowers();
+        s6Els.gameOverModal?.classList.add('show');
+        return;
+      }
     }
   }
 
@@ -4048,10 +3869,8 @@ function initSlide6() {
     },
     onMove(_, p) {
       if (currentSlide !== 5 || !s6GameRunning) return;
-      const maxX = s6Metrics.maxX;
-      const dxLogical = (p.x - dragStartScreenX) * invScale;
-      const rawNext = basketStartLogicalX + dxLogical;
-      const nextX = rawNext < 0 ? 0 : rawNext > maxX ? maxX : rawNext;
+      const { maxX } = s6Metrics;
+      const nextX = Math.max(0, Math.min(maxX, basketStartLogicalX + (p.x - dragStartScreenX) * invScale));
       if (nextX === s6BasketX) return;
       s6BasketX = nextX;
       s6BasketRatio = maxX > 0 ? nextX / maxX : 0.5;
@@ -4068,63 +3887,48 @@ function initSlide6() {
 // ============================================================================
 let s7GpuTimer = null;
 
-function hibernateSlide7() {
-  clearTimeout(s7GpuTimer);
-  s7GpuTimer = null;
+function setSlide7WillChange(flag) {
+  const value = flag ? 'transform, opacity' : 'auto';
   const stage = $('s7BouquetStage');
   const glow = document.querySelector('#slide7 .s7-bouquet-glow');
   const card = document.querySelector('#slide7 .s7-caption-card');
-  if (stage) stage.style.willChange = 'auto';
-  if (glow) glow.style.willChange = 'auto';
-  if (card) card.style.willChange = 'auto';
+  if (stage) stage.style.willChange = value;
+  if (glow && !flag) glow.style.willChange = 'auto';
+  else if (glow && flag) glow.style.willChange = value;
+  if (card) card.style.willChange = value;
+}
+
+function hibernateSlide7() {
+  clearTimeout(s7GpuTimer);
+  s7GpuTimer = null;
+  setSlide7WillChange(false);
 }
 
 function enterSlide7() {
   applySlide7Config();
   clearTimeout(s7GpuTimer);
-  const stage = $('s7BouquetStage');
-  const glow = document.querySelector('#slide7 .s7-bouquet-glow');
-  const card = document.querySelector('#slide7 .s7-caption-card');
-  if (stage) stage.style.willChange = 'transform, opacity';
-  if (glow) glow.style.willChange = 'transform, opacity';
-  if (card) card.style.willChange = 'transform, opacity';
+  setSlide7WillChange(true);
   s7GpuTimer = setTimeout(() => {
     s7GpuTimer = null;
+    const stage = $('s7BouquetStage');
+    const card = document.querySelector('#slide7 .s7-caption-card');
     if (stage) stage.style.willChange = 'auto';
     if (card) card.style.willChange = 'auto';
   }, 5450);
 }
 
 // ============================================================================
-// 9. TRANSISI HAMPARAN BUNGA PENUH LAYAR (DIMENSI LOGIS BASE_W x BASE_H)
+// 9. TRANSISI HAMPARAN BUNGA PENUH LAYAR (SLIDE 2->3 & 6->7)
 // ============================================================================
 const SEMBURAN_SOURCES = ['semburan1.webp', 'semburan2.webp', 'semburan3.webp', 'semburan4.webp'];
 const SEMBURAN_MAX_DIM = 160;
-
-const FLOWER_STAGGERED_GRID = (() => {
-  const nodes = [];
-  const totalRows = 11;
-  for (let row = 0; row < totalRows; row++) {
-    const ry = -0.06 + (1.12 * row) / (totalRows - 1);
-    const cols = row === 5 ? 7 : 6;
-    const minRx = row % 2 === 1 ? -0.08 : -0.06;
-    const maxRx = row % 2 === 1 ? 1.08 : 1.06;
-    for (let col = 0; col < cols; col++) {
-      const rx = minRx + ((maxRx - minRx) * col) / (cols - 1);
-      nodes.push({ rx, ry, isCenter: Math.abs(rx - 0.5) < 0.001 && Math.abs(ry - 0.5) < 0.001 });
-    }
-  }
-  return nodes;
-})();
-
 const FLOWER_POOL_SIZE = 144; // 96 cover flowers + 48 reusable rain flowers
+
 let semburanLightUrls = [...SEMBURAN_SOURCES];
 let flowerOverlayEl = null;
 let flowerLayerEl = null;
 let flowerPoolItems = [];
 let flowerMidTimer = null;
-let flowerFadeTimer = null;
-let flowerCleanupTimer = null;
 let flowerSpawnTimers = new Set();
 let flowerTransitionActive = false;
 
@@ -4136,18 +3940,15 @@ function downscaleImageToLightTexture(img, fallbackSrc) {
       if (!natW || !natH) return resolve(fallbackSrc);
 
       const scale = Math.min(1, SEMBURAN_MAX_DIM / Math.max(natW, natH));
-      const targetW = Math.max(1, Math.round(natW * scale));
-      const targetH = Math.max(1, Math.round(natH * scale));
-
       const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
+      canvas.width = Math.max(1, Math.round(natW * scale));
+      canvas.height = Math.max(1, Math.round(natH * scale));
       const ctx = canvas.getContext('2d', { alpha: true });
       if (!ctx) return resolve(fallbackSrc);
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
       const finalizeUrl = (lightUrl) => {
         const probe = new Image();
@@ -4165,11 +3966,8 @@ function downscaleImageToLightTexture(img, fallbackSrc) {
   });
 }
 
-
 function promoteFlowerCurtainToViewport() {
-  const overlay = document.getElementById('flowerCurtainOverlay');
-  // A direct body child avoids transformed/clipped design-canvas ancestors.
-  // The overlay's fixed inset therefore tracks the actual browser viewport.
+  const overlay = $('flowerCurtainOverlay');
   if (overlay && document.body && overlay.parentElement !== document.body) {
     document.body.appendChild(overlay);
   }
@@ -4191,27 +3989,13 @@ function initFlowerCurtainPool() {
     img.draggable = false;
     img.className = 'flower-curtain-sprite';
     frag.appendChild(img);
-
-    const seedA = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
-    const randA = seedA - Math.floor(seedA);
-    const seedB = Math.sin(i * 39.3468 + 11.135) * 24634.6345;
-    const randB = seedB - Math.floor(seedB);
-
-    flowerPoolItems.push({
-      el: img,
-      texIdx,
-      grid: FLOWER_STAGGERED_GRID[i],
-      sizeMult: 1.00 + randA * 0.12,
-      rotStart: (randB - 0.5) * 56,
-      rotEnd: (randA - 0.5) * 34
-    });
+    flowerPoolItems.push({ el: img, texIdx, lastX: null });
   }
   flowerLayerEl.appendChild(frag);
 }
 
 function syncFlowerPoolTextures() {
-  for (let i = 0; i < flowerPoolItems.length; i++) {
-    const item = flowerPoolItems[i];
+  for (const item of flowerPoolItems) {
     const nextSrc = semburanLightUrls[item.texIdx];
     if (nextSrc && item.el.getAttribute('src') !== nextSrc) item.el.src = nextSrc;
   }
@@ -4219,11 +4003,9 @@ function syncFlowerPoolTextures() {
 
 function cleanupFlowerCurtainTransition() {
   clearTimeout(flowerMidTimer);
-  clearTimeout(flowerFadeTimer);
-  clearTimeout(flowerCleanupTimer);
   flowerSpawnTimers.forEach((timer) => clearTimeout(timer));
   flowerSpawnTimers.clear();
-  flowerMidTimer = flowerFadeTimer = flowerCleanupTimer = null;
+  flowerMidTimer = null;
   flowerTransitionActive = false;
 
   if (flowerLayerEl) {
@@ -4234,10 +4016,8 @@ function cleanupFlowerCurtainTransition() {
     flowerLayerEl.style.willChange = 'auto';
   }
 
-  // Hard-reset every pooled sprite, not only sprites whose JS state says busy.
-  // This also catches an image left visible by a cancelled/missed animation callback.
-  for (let i = 0; i < flowerPoolItems.length; i++) {
-    const el = flowerPoolItems[i].el;
+  for (const item of flowerPoolItems) {
+    const { el } = item;
     el.getAnimations?.().forEach((anim) => anim.cancel());
     el.style.setProperty('visibility', 'hidden', 'important');
     el.style.setProperty('opacity', '0', 'important');
@@ -4250,12 +4030,7 @@ function cleanupFlowerCurtainTransition() {
     flowerOverlayEl.classList.remove('is-active');
     flowerOverlayEl.style.setProperty('visibility', 'hidden', 'important');
     flowerOverlayEl.style.setProperty('opacity', '0', 'important');
-    flowerOverlayEl.style.width = '';
-    flowerOverlayEl.style.height = '';
-    flowerOverlayEl.style.inset = '';
-    flowerOverlayEl.style.background = '';
-    flowerOverlayEl.style.backgroundColor = '';
-    flowerOverlayEl.style.willChange = 'auto';
+    Object.assign(flowerOverlayEl.style, { width: '', height: '', inset: '', background: '', backgroundColor: '', willChange: 'auto' });
   }
 }
 
@@ -4276,14 +4051,13 @@ function playFlowerBlanketTransition(onMidpoint) {
   const vh = Math.max(1, vv?.height || window.innerHeight || document.documentElement.clientHeight);
   const coverCount = 96;
   const coverAt = 1780;
-  // One shared vertical speed (CSS pixels per millisecond) for every flower.
   const FLOWER_FALL_SPEED = 0.78;
   const states = flowerPoolItems.map(() => ({ busy: false, stopped: false }));
   const startedAt = performance.now();
+
   let phase = 'build';
   let coverRemaining = coverCount;
   let rainRemaining = 0;
-  let drainStarted = false;
   let cleanupScheduled = false;
   let drainPollTimer = null;
   let drainDeadlineTimer = null;
@@ -4292,97 +4066,81 @@ function playFlowerBlanketTransition(onMidpoint) {
   function finishSynchronizedDrain() {
     if (cleanupScheduled || phase !== 'drain') return;
     cleanupScheduled = true;
-
-    if (drainPollTimer !== null) clearInterval(drainPollTimer);
-    if (drainDeadlineTimer !== null) clearTimeout(drainDeadlineTimer);
-    if (drainGraceTimer !== null) clearTimeout(drainGraceTimer);
+    clearInterval(drainPollTimer);
+    clearTimeout(drainDeadlineTimer);
+    clearTimeout(drainGraceTimer);
     drainPollTimer = drainDeadlineTimer = drainGraceTimer = null;
-
-    // Final cleanup is unconditional: hide/cancel every pooled transition
-    // sprite, including any element whose animation callback/state was missed.
     cleanupFlowerCurtainTransition();
   }
 
   function pollSynchronizedDrain() {
     if (phase !== 'drain' || cleanupScheduled) return;
-
     const activeRects = [];
     for (let i = 0; i < flowerPoolItems.length; i++) {
       if (!states[i].busy) continue;
       const rect = flowerPoolItems[i].el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) continue;
-      activeRects.push(rect);
+      if (rect.width > 0 && rect.height > 0) activeRects.push(rect);
     }
+    if (!activeRects.length) return finishSynchronizedDrain();
 
-    if (!activeRects.length) {
-      finishSynchronizedDrain();
-      return;
-    }
-
-    // The main group is considered through when at least 78% of visible
-    // transition flowers have completely passed below the viewport.
-    const passed = activeRects.filter(rect => rect.top >= vh).length;
-    const mainGroupPassed = passed >= Math.max(1, Math.ceil(activeRects.length * 0.78));
-
-    if (mainGroupPassed && drainGraceTimer === null) {
-      // A short grace lets nearby flowers finish; any stragglers are then
-      // removed together instead of being allowed to form a long tail.
+    const passed = activeRects.filter((rect) => rect.top >= vh).length;
+    if (passed >= Math.max(1, Math.ceil(activeRects.length * 0.78)) && drainGraceTimer === null) {
       drainGraceTimer = setTimeout(finishSynchronizedDrain, 130);
     }
   }
 
   function maybeFinishNaturally() {
-    if (phase !== 'drain' || coverRemaining > 0 || rainRemaining > 0 || cleanupScheduled) return;
-    finishSynchronizedDrain();
+    if (phase === 'drain' && coverRemaining <= 0 && rainRemaining <= 0 && !cleanupScheduled) {
+      finishSynchronizedDrain();
+    }
   }
 
-  flowerOverlayEl.style.position = 'fixed';
-  flowerOverlayEl.style.inset = '0';
-  flowerOverlayEl.style.width = '100vw';
-  flowerOverlayEl.style.height = '100dvh';
-  flowerOverlayEl.style.background = 'transparent';
-  flowerOverlayEl.style.backgroundColor = 'transparent';
-  flowerOverlayEl.style.removeProperty('visibility');
-  flowerOverlayEl.style.removeProperty('opacity');
-  flowerOverlayEl.style.opacity = '1';
-  flowerOverlayEl.style.visibility = 'visible';
-  flowerOverlayEl.style.pointerEvents = 'none';
+  ['visibility', 'opacity'].forEach((prop) => {
+    flowerOverlayEl.style.removeProperty(prop);
+    flowerLayerEl.style.removeProperty(prop);
+  });
+
+  Object.assign(flowerOverlayEl.style, {
+    position: 'fixed',
+    inset: '0',
+    width: '100vw',
+    height: '100dvh',
+    background: 'transparent',
+    backgroundColor: 'transparent',
+    opacity: '1',
+    visibility: 'visible',
+    pointerEvents: 'none'
+  });
   flowerOverlayEl.classList.add('is-active');
-  flowerLayerEl.style.removeProperty('visibility');
-  flowerLayerEl.style.removeProperty('opacity');
-  flowerLayerEl.style.opacity = '1';
-  flowerLayerEl.style.visibility = 'visible';
-  flowerLayerEl.style.transform = 'translate3d(0,0,0)';
-  flowerLayerEl.style.willChange = 'transform';
+
+  Object.assign(flowerLayerEl.style, {
+    opacity: '1',
+    visibility: 'visible',
+    transform: 'translate3d(0,0,0)',
+    willChange: 'transform'
+  });
 
   const rand = (i, salt) => {
     const n = Math.sin((i + 1) * (12.9898 + salt * 7.13) + salt * 31.7) * 43758.5453;
     return n - Math.floor(n);
   };
 
-  // Coverage is still guaranteed by overlapping coverage cells, but their
-  // assignment and actual landing points are shuffled so no visible grid forms.
-  // The cells are only a hidden coverage scaffold, never fixed flower lanes.
   const cols = 8, rows = 12;
   const cellW = vw / cols, cellH = vh / rows;
   const coverSize = Math.max(cellW * 2.12, cellH * 2.12);
-  const coverAnimations = [];
   const coverCells = Array.from({ length: coverCount }, (_, n) => n);
   for (let n = coverCells.length - 1; n > 0; n--) {
     const j = Math.floor(Math.random() * (n + 1));
     [coverCells[n], coverCells[j]] = [coverCells[j], coverCells[n]];
   }
+
   for (let i = 0; i < coverCount; i++) {
     const cell = coverCells[i];
     const row = Math.floor(cell / cols), col = cell % cols;
-    const item = flowerPoolItems[i], el = item.el;
-    // Strong independent jitter + shuffled cell order creates an irregular,
-    // interlocking blanket while the oversized sprites preserve full coverage.
+    const { el } = flowerPoolItems[i];
     const xCenter = (col + 0.5) * cellW + (Math.random() - 0.5) * cellW * 0.82;
     const yTarget = (row + 0.5) * cellH + (Math.random() - 0.5) * cellH * 0.72;
     const startDelay = 25 + Math.random() * 360;
-    // Arrival times overlap tightly; all flowers keep moving through and past
-    // their coverage points instead of parking to make a static curtain.
     const targetAt = coverAt - 155 + Math.random() * 110;
     const size = coverSize * (0.98 + Math.random() * 0.14);
     const yStart = yTarget - FLOWER_FALL_SPEED * (targetAt - startDelay);
@@ -4390,27 +4148,28 @@ function playFlowerBlanketTransition(onMidpoint) {
     const duration = (yEnd - yStart) / FLOWER_FALL_SPEED;
     const targetOffset = Math.max(0.05, Math.min(0.95, (yTarget - yStart) / (yEnd - yStart)));
     const rotation = (rand(i, 7) - 0.5) * 100;
-    // Keep the coverage pass vertically continuous and horizontally calm:
-    // each flower follows one gentle drift instead of reversing direction.
     const coverDrift = (rand(i, 8) - 0.5) * Math.min(22, cellW * 0.08);
     const coverX = xCenter - size / 2;
     const turn = (rand(i, 13) - 0.5) * 105;
-    el.getAnimations?.().forEach(a => a.cancel());
-    el.style.width = `${size}px`; el.style.height = `${size}px`;
-    el.style.zIndex = String(40 + Math.floor(Math.random() * 150));
-    el.style.visibility = 'visible'; el.style.opacity = '1'; el.style.willChange = 'transform';
+
+    el.getAnimations?.().forEach((a) => a.cancel());
+    Object.assign(el.style, {
+      width: `${size}px`,
+      height: `${size}px`,
+      zIndex: String(40 + Math.floor(Math.random() * 150)),
+      visibility: 'visible',
+      opacity: '1',
+      willChange: 'transform'
+    });
+
     const anim = el.animate([
       { opacity: 1, transform: `translate3d(${coverX}px, ${yStart}px, 0) rotate(${rotation}deg)` },
       { opacity: 1, transform: `translate3d(${coverX + coverDrift * targetOffset}px, ${yTarget}px, 0) rotate(${rotation + turn * targetOffset}deg)`, offset: targetOffset },
       { opacity: 1, transform: `translate3d(${coverX + coverDrift}px, ${yEnd}px, 0) rotate(${rotation + turn}deg)` }
     ], { duration, delay: startDelay, easing: 'linear', fill: 'forwards' });
-    coverAnimations.push({ el, anim, size, xCenter, yTarget, rotation });
-    states[i].anim = anim;
+
     states[i].busy = true;
     anim.onfinish = () => {
-      if (states[i].trimmed) return;
-      // The sprite is hidden/released only after its full image has passed
-      // below the viewport, never at its coverage checkpoint.
       states[i].busy = false;
       states[i].stopped = true;
       coverRemaining = Math.max(0, coverRemaining - 1);
@@ -4421,58 +4180,56 @@ function playFlowerBlanketTransition(onMidpoint) {
     };
   }
 
-  // The remaining 48 sprites form a continuously recycled, independently
-  // timed rain stream. Intensity rises by shortening spawn gaps, not by
-  // synchronizing or accelerating all flowers together.
-  function spawnRain(i, cycle = 0) {
+  function spawnRain(i) {
     const item = flowerPoolItems[i], state = states[i];
     if (!item || state.busy || state.stopped || !flowerTransitionActive || phase === 'drain') return;
-    const elapsed = performance.now() - startedAt;
-    const build = Math.min(1, elapsed / coverAt);
-    // Fresh per-cycle randomness prevents pooled sprites from repeating a
-    // recognizable synchronized pattern on each reuse.
-    const r1 = Math.random(), r2 = Math.random(), r3 = Math.random();
+
+    const build = Math.min(1, (performance.now() - startedAt) / coverAt);
+    const r1 = Math.random(), r2 = Math.random();
     const size = Math.max(38, Math.min(104, vw * (0.12 + r1 * 0.08)));
-    // Independent full-width placement on every reuse. A weak balancing
-    // correction avoids persistent side-clumping without creating visible lanes.
     const rawX = Math.random() * Math.max(1, vw - size);
-    const previousX = item.lastX;
-    const balance = previousX == null ? 0 : (rawX - previousX) * 0.08;
+    const balance = item.lastX == null ? 0 : (rawX - item.lastX) * 0.08;
     const x = Math.max(0, Math.min(vw - size, rawX + balance));
     item.lastX = x;
-    // A small one-way wind drift avoids conspicuous left-right reversals.
+
     const drift = (r2 - 0.5) * Math.min(42, vw * 0.075);
     const yStart = -size - 35;
     const yEnd = vh + size + 45;
     const duration = (yEnd - yStart) / FLOWER_FALL_SPEED;
     const rotation = (Math.random() - 0.5) * 180;
     const spin = (Math.random() - 0.5) * 210;
-    const el = item.el;
+    const { el } = item;
+
     state.busy = true;
     rainRemaining++;
-    el.getAnimations?.().forEach(a => a.cancel());
-    el.style.width = `${size}px`; el.style.height = `${size}px`;
-    el.style.zIndex = String(40 + Math.floor(Math.random() * 150));
-    el.style.visibility = 'visible'; el.style.opacity = '1'; el.style.willChange = 'transform';
+    el.getAnimations?.().forEach((a) => a.cancel());
+    Object.assign(el.style, {
+      width: `${size}px`,
+      height: `${size}px`,
+      zIndex: String(40 + Math.floor(Math.random() * 150)),
+      visibility: 'visible',
+      opacity: '1',
+      willChange: 'transform'
+    });
+
     const anim = el.animate([
       { opacity: 1, transform: `translate3d(${x}px, ${yStart}px, 0) rotate(${rotation}deg)` },
       { opacity: 1, transform: `translate3d(${x + drift * 0.42}px, ${yStart + (yEnd - yStart) * 0.42}px, 0) rotate(${rotation + spin * 0.42}deg)`, offset: 0.42 },
       { opacity: 1, transform: `translate3d(${x + drift}px, ${yEnd}px, 0) rotate(${rotation + spin}deg)` }
     ], { duration, easing: 'linear', fill: 'forwards' });
-    state.anim = anim;
+
     anim.onfinish = () => {
-      if (state.trimmed) return;
       state.busy = false;
       rainRemaining = Math.max(0, rainRemaining - 1);
-      el.style.visibility = 'hidden'; el.style.opacity = '0'; el.style.willChange = 'auto';
+      el.style.visibility = 'hidden';
+      el.style.opacity = '0';
+      el.style.willChange = 'auto';
       if (!flowerTransitionActive || phase === 'drain') { state.stopped = true; maybeFinishNaturally(); return; }
+
       const baseGap = phase === 'build' ? 72 - build * 56 : 10;
-      // Independent randomized inter-arrival time; compact bounds prevent
-      // long empty gaps while avoiding a repeated per-sprite rhythm.
-      const u = Math.max(0.0001, Math.random());
-      const jitter = -Math.log(u) * 3.2;
+      const jitter = -Math.log(Math.max(0.0001, Math.random())) * 3.2;
       const gap = Math.max(5, Math.min(38, baseGap + jitter));
-      const timer = setTimeout(() => { flowerSpawnTimers.delete(timer); spawnRain(i, cycle + 1); }, gap);
+      const timer = setTimeout(() => { flowerSpawnTimers.delete(timer); spawnRain(i); }, gap);
       flowerSpawnTimers.add(timer);
     };
   }
@@ -4480,182 +4237,38 @@ function playFlowerBlanketTransition(onMidpoint) {
   for (let i = coverCount; i < flowerPoolItems.length; i++) {
     const timer = setTimeout(() => {
       flowerSpawnTimers.delete(timer);
-      spawnRain(i, 0);
-    // Give every pooled sprite its own non-repeating start time.
+      spawnRain(i);
     }, 12 + Math.random() * 470);
     flowerSpawnTimers.add(timer);
   }
 
-  // At this checkpoint all 96 moving flowers cross the shuffled, overlapping
-  // coverage field. The slide changes only after that full-viewport pass.
   flowerMidTimer = setTimeout(() => {
     flowerMidTimer = null;
-    phase = 'peak';
-
-    // Full cover has been reached. Change the slide, then move directly into
-    // drain: no secondary drizzle/easing phase and no additional spawn cycle.
     onMidpoint?.();
     phase = 'drain';
-    drainStarted = true;
 
-    flowerSpawnTimers.forEach(timer => clearTimeout(timer));
+    flowerSpawnTimers.forEach((timer) => clearTimeout(timer));
     flowerSpawnTimers.clear();
+    for (let i = coverCount; i < flowerPoolItems.length; i++) {
+      if (!states[i].busy) states[i].stopped = true;
+    }
 
-    flowerPoolItems.slice(coverCount).forEach((item, j) => {
-      if (!states[coverCount + j].busy) states[coverCount + j].stopped = true;
-    });
-
-    // Existing flowers finish naturally where possible; the synchronized
-    // deadline removes any stragglers without changing their fall speed.
     drainPollTimer = setInterval(pollSynchronizedDrain, 80);
     drainDeadlineTimer = setTimeout(finishSynchronizedDrain, 1050);
     pollSynchronizedDrain();
     maybeFinishNaturally();
   }, coverAt + 35);
-
-  // No hard-stop timeout: cleanup is triggered only after every cover and
-  // in-flight rain sprite has naturally finished below the viewport.
 }
 
 // ============================================================================
-// 09B. SLIDE 3 — AUTO CROP RUANG KOSONG PADA HP LEBIH TINGGI DARI BASELINE
-// Hanya mengurangi ruang kosong atas/bawah. Koordinat dan ukuran item tidak diubah.
-// ============================================================================
-const slide3TallCrop = (() => {
-  const slide = $('slide3');
-  const container = slide?.querySelector('.slide3-container');
-  const itemsArea = $('puzzlePiecesContainer');
-  if (!slide || !container || !itemsArea) return null;
-
-  let frame = 0;
-  let observer = null;
-  const BASELINE_HEIGHT = DESIGN_BASE_H || 732;
-  const SAFE_GAP = 8;
-  const WRAPPER_SELECTOR = '.group-atas, .group-bawah';
-
-  function reset() {
-    slide.classList.remove('s3-tall-cropped');
-    container.style.removeProperty('height');
-    itemsArea.style.removeProperty('top');
-    itemsArea.style.removeProperty('height');
-    itemsArea.style.removeProperty('inset');
-    itemsArea.style.removeProperty('position');
-  }
-
-  function measureAndCrop() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-
-      const viewportHeight = Math.round(
-        window.visualViewport?.height || window.innerHeight || 0
-      );
-      const isPhone = window.innerWidth <= 480;
-
-      // Baseline/short phones and tablet/desktop retain source layout.
-      if (!isPhone || viewportHeight <= BASELINE_HEIGHT + 2) {
-        reset();
-        return;
-      }
-
-      const areaRect = itemsArea.getBoundingClientRect();
-      const scale = Math.max(0.001, stageScale || 1);
-      const sourceHeight = itemsArea.offsetHeight || areaRect.height / scale;
-      if (!sourceHeight || !areaRect.height) return;
-
-      // Measure actual visible descendants, not the 100%-height group wrappers.
-      // This includes positioned DIVs/decorations that the previous narrow
-      // selector missed, while excluding nested wrapper boxes that span canvas.
-      const elements = itemsArea.querySelectorAll('*');
-      let minTop = Infinity;
-      let maxBottom = -Infinity;
-
-      for (const el of elements) {
-        if (el.matches(WRAPPER_SELECTOR)) continue;
-
-        const style = getComputedStyle(el);
-        if (style.display === 'none' || style.visibility === 'hidden') continue;
-        if (Number.parseFloat(style.opacity || '1') <= 0.01) continue;
-
-        const rect = el.getBoundingClientRect();
-        if (rect.width <= 1 || rect.height <= 1) continue;
-
-        const top = (rect.top - areaRect.top) / scale;
-        const bottom = (rect.bottom - areaRect.top) / scale;
-
-        if (Number.isFinite(top)) minTop = Math.min(minTop, top);
-        if (Number.isFinite(bottom)) maxBottom = Math.max(maxBottom, bottom);
-      }
-
-      if (!Number.isFinite(minTop) || !Number.isFinite(maxBottom) ||
-          maxBottom <= minTop) return;
-
-      const cropTop = Math.max(0, minTop - SAFE_GAP);
-      const cropBottom = Math.max(0, sourceHeight - maxBottom - SAFE_GAP);
-      const contentHeight = maxBottom - minTop;
-      const finalHeight = Math.max(1, contentHeight + SAFE_GAP * 2);
-
-      // Avoid tiny changes that can cause resize jitter.
-      if (cropTop + cropBottom < 12) {
-        reset();
-        return;
-      }
-
-      slide.classList.add('s3-tall-cropped');
-      container.style.height = `${finalHeight}px`;
-
-      // Preserve the original coordinate space so item positions, percentages,
-      // dimensions and relative spacing remain unchanged.
-      itemsArea.style.position = 'absolute';
-      itemsArea.style.inset = 'auto 0 auto 0';
-      itemsArea.style.top = `${-cropTop}px`;
-      itemsArea.style.height = `${sourceHeight}px`;
-    });
-  }
-
-  function observeContent() {
-    observer?.disconnect();
-    observer = new MutationObserver((mutations) => {
-      const relevant = mutations.some(m =>
-        m.type === 'childList' ||
-        (m.target !== itemsArea &&
-          (m.attributeName === 'class' ||
-           m.attributeName === 'hidden' ||
-           m.attributeName === 'style'))
-      );
-      if (relevant) measureAndCrop();
-    });
-
-    observer.observe(itemsArea, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['class', 'style', 'hidden']
-    });
-  }
-
-  observeContent();
-
-  return {
-    update: measureAndCrop,
-    reset,
-    destroy() {
-      if (frame) cancelAnimationFrame(frame);
-      observer?.disconnect();
-      reset();
-    }
-  };
-})();
-
-// ============================================================================
-// 10. NAVIGASI SLIDE, ISOLASI RENDER, PRELOAD & DECODE, & INISIALISASI
+// 10. NAVIGASI SLIDE, SIKLUS HIDUP, PRELOAD MEDIA, & INISIALISASI APLIKASI
 // ============================================================================
 const slides = $$('.slide');
-let currentSlide = Number.isInteger(START_SLIDE) && START_SLIDE >= 0 && START_SLIDE < slides.length ? START_SLIDE : 0;
-let appInitialized = false;
+currentSlide = Number.isInteger(START_SLIDE) && START_SLIDE >= 0 && START_SLIDE < slides.length ? START_SLIDE : 0;
 
 const slideHibernators = [hibernateSlide1, () => scheduleSlide2Next(false), hibernateSlide3, hibernateSlide4, hibernateSlide5, hibernateSlide6, hibernateSlide7];
 const slideActivators = [null, () => scheduleSlide2Next(true), resumeSlide3, enterSlide4, enterSlide5, enterSlide6, enterSlide7];
+let appInitialized = false;
 
 function commitSlideChange(index, prev) {
   const s3 = $('slide3');
@@ -4676,6 +4289,7 @@ function commitSlideChange(index, prev) {
     if (i !== index) s.classList.remove('unlocked');
   });
 
+  if (index === 2 && s3) s3.scrollTop = 0;
   if (index === 3) startS4Transition(s3, s4);
 
   [
@@ -4689,18 +4303,13 @@ function commitSlideChange(index, prev) {
   });
 
   currentSlide = index;
+  syncFullBleedSlideBackground();
   slideActivators[index]?.();
-  if (index === 2) {
-    requestAnimationFrame(() => requestAnimationFrame(() => slide3TallCrop?.update()));
-  } else {
-    slide3TallCrop?.reset();
-  }
 }
 
 function showSlide(index) {
   if (!Number.isInteger(index) || index < 0 || index >= slides.length || flowerTransitionActive) return;
   const prev = currentSlide;
-
   if ((prev === 1 && index === 2) || (prev === 5 && index === 6)) {
     playFlowerBlanketTransition(() => commitSlideChange(index, prev));
     return;
@@ -4710,11 +4319,6 @@ function showSlide(index) {
 
 const nextSlide = () => { if (currentSlide < slides.length - 1) showSlide(currentSlide + 1); };
 window.nextSlide = nextSlide;
-
-// Browser chrome/fullscreen is intentionally left under browser control.
-// No automatic fullscreen request or page-level control is added: users can
-// use Chrome's own Install App / Add to Home Screen flow where supported.
-
 
 function initApp() {
   if (appInitialized) return;
@@ -4732,15 +4336,11 @@ function initApp() {
 
   on(window, 'resize', scheduleStageScaleUpdate, { passive: true });
   on(window, 'orientationchange', scheduleStageScaleUpdate, { passive: true });
-  if (window.visualViewport) {
-    on(window.visualViewport, 'resize', scheduleStageScaleUpdate, { passive: true });
-  }
+  if (window.visualViewport) on(window.visualViewport, 'resize', scheduleStageScaleUpdate, { passive: true });
 
-  // Re-measure when the stage itself changes size (e.g. embedded/device-preview resizing).
   if (typeof ResizeObserver !== 'undefined') {
-    stageResizeObserver = new ResizeObserver(scheduleStageScaleUpdate);
     const observedStage = $('viewportStage');
-    if (observedStage) stageResizeObserver.observe(observedStage);
+    if (observedStage) new ResizeObserver(scheduleStageScaleUpdate).observe(observedStage);
   }
 
   on(document, 'visibilitychange', () => {
@@ -4833,6 +4433,7 @@ on(window, 'DOMContentLoaded', () => {
     const doneS6 = () => (img.decode ? img.decode().catch(() => {}).finally(() => { step(); resolve(); }) : (step(), resolve()));
     img.complete ? doneS6() : (on(img, 'load', doneS6, { once: true }), on(img, 'error', () => { step(); resolve(); }, { once: true }));
   })));
-});</script>
+});
+</script>
 </body>
 </html>
