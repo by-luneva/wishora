@@ -4270,13 +4270,11 @@ function playFlowerBlanketTransition(onMidpoint) {
   const vh = Math.max(1, vv?.height || window.innerHeight || document.documentElement.clientHeight);
   const coverCount = 96;
   const coverAt = 1780;
-  const rainEaseDuration = 850;
   // One shared vertical speed (CSS pixels per millisecond) for every flower.
   const FLOWER_FALL_SPEED = 0.78;
   const states = flowerPoolItems.map(() => ({ busy: false, stopped: false }));
   const startedAt = performance.now();
   let phase = 'build';
-  let easeAt = 0;
   let coverRemaining = coverCount;
   let rainRemaining = 0;
   let drainStarted = false;
@@ -4429,7 +4427,6 @@ function playFlowerBlanketTransition(onMidpoint) {
     if (!item || state.busy || state.stopped || !flowerTransitionActive || phase === 'drain') return;
     const elapsed = performance.now() - startedAt;
     const build = Math.min(1, elapsed / coverAt);
-    const easing = phase === 'ease' ? Math.max(0, 1 - (performance.now() - easeAt) / rainEaseDuration) : 1;
     // Fresh per-cycle randomness prevents pooled sprites from repeating a
     // recognizable synchronized pattern on each reuse.
     const r1 = Math.random(), r2 = Math.random(), r3 = Math.random();
@@ -4467,13 +4464,12 @@ function playFlowerBlanketTransition(onMidpoint) {
       rainRemaining = Math.max(0, rainRemaining - 1);
       el.style.visibility = 'hidden'; el.style.opacity = '0'; el.style.willChange = 'auto';
       if (!flowerTransitionActive || phase === 'drain') { state.stopped = true; maybeFinishNaturally(); return; }
-      const currentEase = phase === 'ease' ? Math.max(0, 1 - (performance.now() - easeAt) / rainEaseDuration) : 1;
       const baseGap = phase === 'build' ? 72 - build * 56 : 10;
       // Independent randomized inter-arrival time; compact bounds prevent
       // long empty gaps while avoiding a repeated per-sprite rhythm.
       const u = Math.max(0.0001, Math.random());
       const jitter = -Math.log(u) * 3.2;
-      const gap = Math.max(5, Math.min(38, baseGap + jitter + (1 - currentEase) * 7));
+      const gap = Math.max(5, Math.min(38, baseGap + jitter));
       const timer = setTimeout(() => { flowerSpawnTimers.delete(timer); spawnRain(i, cycle + 1); }, gap);
       flowerSpawnTimers.add(timer);
     };
@@ -4493,34 +4489,26 @@ function playFlowerBlanketTransition(onMidpoint) {
   flowerMidTimer = setTimeout(() => {
     flowerMidTimer = null;
     phase = 'peak';
-    onMidpoint?.();
-    flowerFadeTimer = setTimeout(() => {
-      flowerFadeTimer = null;
-      phase = 'ease';
-      easeAt = performance.now();
-      flowerCleanupTimer = setTimeout(() => {
-        flowerCleanupTimer = null;
-        phase = 'drain';
-        drainStarted = true;
-        // Stop only future spawns. Every flower already in flight continues
-        // on its own animation until it exits below the viewport.
-        flowerSpawnTimers.forEach(timer => clearTimeout(timer));
-        flowerSpawnTimers.clear();
-        flowerPoolItems.slice(coverCount).forEach((item, j) => {
-          if (!states[coverCount + j].busy) states[coverCount + j].stopped = true;
-        });
 
-        // Synchronized drain: no new flowers are spawned from this point.
-        // Let the main group travel naturally at 0.78 px/ms. Once most visible
-        // flowers have fully exited, allow a short grace, then remove every
-        // remaining transition sprite together. A hard deadline prevents a
-        // delayed/isolated sprite from extending the ending indefinitely.
-        drainPollTimer = setInterval(pollSynchronizedDrain, 40);
-        drainDeadlineTimer = setTimeout(finishSynchronizedDrain, 1050);
-        pollSynchronizedDrain();
-        maybeFinishNaturally();
-      }, rainEaseDuration);
-    }, 180);
+    // Full cover has been reached. Change the slide, then move directly into
+    // drain: no secondary drizzle/easing phase and no additional spawn cycle.
+    onMidpoint?.();
+    phase = 'drain';
+    drainStarted = true;
+
+    flowerSpawnTimers.forEach(timer => clearTimeout(timer));
+    flowerSpawnTimers.clear();
+
+    flowerPoolItems.slice(coverCount).forEach((item, j) => {
+      if (!states[coverCount + j].busy) states[coverCount + j].stopped = true;
+    });
+
+    // Existing flowers finish naturally where possible; the synchronized
+    // deadline removes any stragglers without changing their fall speed.
+    drainPollTimer = setInterval(pollSynchronizedDrain, 40);
+    drainDeadlineTimer = setTimeout(finishSynchronizedDrain, 1050);
+    pollSynchronizedDrain();
+    maybeFinishNaturally();
   }, coverAt + 35);
 
   // No hard-stop timeout: cleanup is triggered only after every cover and
@@ -4708,7 +4696,6 @@ on(window, 'DOMContentLoaded', () => {
     const doneS6 = () => (img.decode ? img.decode().catch(() => {}).finally(() => { step(); resolve(); }) : (step(), resolve()));
     img.complete ? doneS6() : (on(img, 'load', doneS6, { once: true }), on(img, 'error', () => { step(); resolve(); }, { once: true }));
   })));
-});
-</script>
+});</script>
 </body>
 </html>
