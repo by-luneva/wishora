@@ -2157,10 +2157,15 @@ function createReactiveStyleProxy(rawConfig, applyFn) {
 function bindPointerDrag(el, { onStart, onMove, onEnd }) {
   if (!el) return;
   let activeId = null;
-  const toStagePoint = (e) => ({
-    x: (e.clientX - stageOffsetX) / stageScale,
-    y: (e.clientY - stageOffsetY) / stageScale
-  });
+  const toStagePoint = (e) => {
+    const inv = stageScale > 0 ? 1 / stageScale : 1;
+    return {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      x: (e.clientX - stageOffsetX) * inv,
+      y: (e.clientY - stageOffsetY) * inv
+    };
+  };
 
   on(el, 'pointerdown', (e) => {
     if (activeId !== null || onStart?.(e, toStagePoint(e)) === false) return;
@@ -2434,11 +2439,9 @@ function applyAllConfigs() {
 }
 
 // ============================================================================
-// 2. SKALA KANVAS PROPORSIONAL, PENGELOMPOKAN RESPONSIF, & BACKGROUND VIEWPORT
+// 2. SKALA KANVAS PROPORSIONAL (360x732 BASELINE) & BACKGROUND FULL-BLEED
 // ============================================================================
 const RESPONSIVE_WIDE_WRAPPER_RATIO = 0.72;
-const RESPONSIVE_LEFT_LIMIT = 0.40;
-const RESPONSIVE_RIGHT_LIMIT = 0.60;
 const responsiveGroupOriginalTranslate = new WeakMap();
 const originalSlideBackgrounds = new WeakMap();
 let stageScaleRaf = null;
@@ -2534,74 +2537,16 @@ function getResponsiveGroupRoots(slide) {
   return result;
 }
 
-function getUntransformedSlideRect(el, slide) {
-  let left = 0;
-  let node = el;
-  let guard = 0;
-  while (node && node !== slide && guard++ < 40) {
-    left += node.offsetLeft || 0;
-    node = node.offsetParent;
-  }
-  if (node !== slide) {
-    const r = el.getBoundingClientRect();
-    const sr = slide.getBoundingClientRect();
-    const inv = 1 / Math.max(stageScale, 0.0001);
-    return { left: (r.left - sr.left) * inv, width: r.width * inv };
-  }
-  return { left, width: el.offsetWidth || 0 };
-}
-
 function syncResponsiveItemGroups() {
   const root = $('sliderContainer');
   if (!root || !stageScale) return;
 
-  const sideShift = Math.max(0, (stageViewportWidth - DESIGN_BASE_W * stageScale) / stageScale) / 2;
-
   root.querySelectorAll('.slide').forEach((slide) => {
     const roots = getResponsiveGroupRoots(slide);
-    if (slide.id === 'slide3' || slide.id === 'slide7') {
-      roots.forEach((el) => {
-        if (!responsiveGroupOriginalTranslate.has(el)) responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
-        el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
-        el.dataset.responsiveGroup = 'center';
-      });
-      return;
-    }
-
     roots.forEach((el) => {
       if (!responsiveGroupOriginalTranslate.has(el)) responsiveGroupOriginalTranslate.set(el, el.style.translate || '');
       el.style.translate = responsiveGroupOriginalTranslate.get(el) || 'none';
-    });
-
-    const slideNumber = Number((slide.getAttribute('aria-label') || '').replace(/[^0-9]/g, ''));
-    const isSlide1 = slideNumber === 1;
-    const isSlide2 = slide.id === 'slide2' || slideNumber === 2;
-    const isSlide4 = slide.id === 'slide4' || slideNumber === 4;
-    const isCenteredSlide = isSlide1 || slide.id === 'slide5' || slideNumber === 5 || slide.id === 'slide6' || slideNumber === 6;
-
-    roots.forEach((el) => {
-      const rect = getUntransformedSlideRect(el, slide);
-      const centerX = rect.left + rect.width / 2;
-      const isSlide2SideException = isSlide2 && el.matches('.item2-5-2, #btnNextSlide2, .btn-next-slide');
-      const isSlide4CenterCluster = isSlide4 && el.matches('.item4-2-wrapper, .item4-3-wrapper, .item5');
-      const forceCenter = isCenteredSlide || (isSlide2 && !isSlide2SideException) || isSlide4CenterCluster;
-
-      let group = 'center';
-      if (isSlide2SideException) {
-        group = el.matches('#btnNextSlide2, .btn-next-slide') ? 'right' : 'left';
-      } else if (!forceCenter) {
-        if (centerX <= DESIGN_BASE_W * RESPONSIVE_LEFT_LIMIT) group = 'left';
-        else if (centerX >= DESIGN_BASE_W * RESPONSIVE_RIGHT_LIMIT) group = 'right';
-      }
-
-      const shift = group === 'left' ? -sideShift : group === 'right' ? sideShift : 0;
-      el.dataset.responsiveGroup = group;
-      const original = responsiveGroupOriginalTranslate.get(el);
-      if (shift) {
-        el.style.translate = original && original !== 'none'
-          ? `calc(${original.split(' ')[0]} + ${shift}px) ${original.split(' ')[1] || '0px'}`
-          : `${shift}px 0px`;
-      }
+      el.dataset.responsiveGroup = 'center';
     });
   });
 }
@@ -2675,18 +2620,16 @@ function hibernateSlide1() {
 
 function initSlide1() {
   const lid = $('draggableItem');
-  let startScreenX = 0, startScreenY = 0;
+  let startStageX = 0, startStageY = 0;
   let baseX = 0, baseY = 0, cx = 0, cy = 0;
-  let invScale = 1;
 
   bindPointerDrag(lid, {
     onStart(_, p) {
       if (currentSlide !== 0) return false;
-      invScale = stageScale > 0 ? 1 / stageScale : 1;
       lid.style.willChange = 'transform, opacity';
       lid.style.transition = 'none';
-      startScreenX = p.x;
-      startScreenY = p.y;
+      startStageX = p.x;
+      startStageY = p.y;
       baseX = cx;
       baseY = cy;
     },
@@ -2694,8 +2637,8 @@ function initSlide1() {
       if (currentSlide !== 0) return;
       const halfW = BASE_W * 0.45;
       const halfH = BASE_H * 0.45;
-      cx = Math.max(-halfW, Math.min(halfW, baseX + (p.x - startScreenX) * invScale));
-      cy = Math.max(-halfH, Math.min(halfH, baseY + (p.y - startScreenY) * invScale));
+      cx = Math.max(-halfW, Math.min(halfW, baseX + (p.x - startStageX)));
+      cy = Math.max(-halfH, Math.min(halfH, baseY + (p.y - startStageY)));
       lid.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
     },
     onEnd() {
@@ -3224,10 +3167,7 @@ function initSlide4() {
 
   const seekByClientX = (clientX) => {
     if (trackScreenWidth <= 0) return;
-    const invScale = stageScale > 0 ? 1 / stageScale : 1;
-    const logicalW = cachedTrackLogicalWidth || (trackScreenWidth * invScale);
-    if (logicalW <= 0) return;
-    const ratio = Math.min(1, Math.max(0, ((clientX - trackScreenLeft) * invScale) / logicalW));
+    const ratio = Math.min(1, Math.max(0, (clientX - trackScreenLeft) / trackScreenWidth));
     if (!useFallback && Number.isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = ratio * audio.duration;
       updateMusicUI(audio.currentTime, audio.duration);
@@ -3279,9 +3219,9 @@ function initSlide4() {
       isSeeking = true;
       pFill.style.willChange = 'transform';
       if (pThumb) pThumb.style.willChange = 'transform';
-      seekByClientX(p.x);
+      seekByClientX(p.clientX);
     },
-    onMove(_, p) { if (currentSlide === 3) seekByClientX(p.x); },
+    onMove(_, p) { if (currentSlide === 3) seekByClientX(p.clientX); },
     onEnd() {
       isSeeking = false;
       pFill.style.willChange = 'auto';
@@ -3851,16 +3791,14 @@ function initSlide6() {
   });
 
   const basketEl = s6Els.basket;
-  let dragStartScreenX = 0;
+  let dragStartStageX = 0;
   let basketStartLogicalX = 0;
-  let invScale = 1;
   let guideHidden = false;
 
   bindPointerDrag(basketEl, {
     onStart(_, p) {
       if (currentSlide !== 5 || !s6GameRunning) return false;
-      invScale = stageScale > 0 ? 1 / stageScale : 1;
-      dragStartScreenX = p.x;
+      dragStartStageX = p.x;
       basketStartLogicalX = s6BasketX;
       if (!guideHidden) {
         guideHidden = true;
@@ -3870,7 +3808,7 @@ function initSlide6() {
     onMove(_, p) {
       if (currentSlide !== 5 || !s6GameRunning) return;
       const { maxX } = s6Metrics;
-      const nextX = Math.max(0, Math.min(maxX, basketStartLogicalX + (p.x - dragStartScreenX) * invScale));
+      const nextX = Math.max(0, Math.min(maxX, basketStartLogicalX + (p.x - dragStartStageX)));
       if (nextX === s6BasketX) return;
       s6BasketX = nextX;
       s6BasketRatio = maxX > 0 ? nextX / maxX : 0.5;
@@ -4127,7 +4065,7 @@ function playFlowerBlanketTransition(onMidpoint) {
 
   const cols = 8, rows = 12;
   const cellW = vw / cols, cellH = vh / rows;
-  const coverSize = Math.max(cellW * 2.12, cellH * 2.12);
+  const coverSize = Math.max(cellW * 2.15, cellH * 2.15);
   const coverCells = Array.from({ length: coverCount }, (_, n) => n);
   for (let n = coverCells.length - 1; n > 0; n--) {
     const j = Math.floor(Math.random() * (n + 1));
