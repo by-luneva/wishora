@@ -1184,10 +1184,16 @@ html.is-tab-hidden .slide *::after {
 #slide5 .slide5-primary-btn:hover .slide5-nav-svg { transform: translate3d(2px, 0, 0); }
 
 /* ============================================================================
-   9. SLIDE 6 (MINI GAME TANGKAP BUNGA KE KERANJANG)
+   9. SLIDE 6 (MINI GAME TANGKAP BUNGA KE KERANJANG — FULL 100DVH VIEWPORT)
    ============================================================================ */
 #slide6 {
-  overflow: visible;
+  top: var(--s6-viewport-top, 0px);
+  left: var(--s6-viewport-left, 0px);
+  right: auto;
+  bottom: auto;
+  width: var(--s6-viewport-width, 100%);
+  height: var(--s6-viewport-height, 100%);
+  overflow: hidden;
   touch-action: none;
   user-select: none;
   background:
@@ -1286,7 +1292,7 @@ html.is-tab-hidden .slide *::after {
   bottom: var(--s6-item1-bottom, auto);
   width: var(--s6-item1-width, 100%);
   height: var(--s6-item1-height, auto);
-  max-width: var(--s6-item1-max-width, none);
+  max-width: var(--s6-item1-max-width, 360px);
   z-index: var(--s6-item1-z-index, 1);
   opacity: var(--s6-item1-opacity, 1);
   filter: drop-shadow(0 8px 14px rgba(173, 20, 87, .14));
@@ -1358,12 +1364,9 @@ html.is-tab-hidden .slide *::after {
 
 .s6-overlay-modal {
   position: absolute;
-  top: var(--s6-overlay-top, 0px);
-  left: var(--s6-overlay-left, 0px);
-  width: var(--s6-overlay-width, 100%);
-  height: var(--s6-overlay-height, 100%);
-  min-width: 100%;
-  min-height: 100%;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
   margin: 0;
   z-index: 60;
   display: flex;
@@ -1679,7 +1682,7 @@ html.is-tab-hidden .slide *::after {
     bottom: var(--s6-item1-bottom-mobile, var(--s6-item1-bottom, auto));
     width: var(--s6-item1-width-mobile, var(--s6-item1-width, 100%));
     height: var(--s6-item1-height-mobile, var(--s6-item1-height, auto));
-    max-width: var(--s6-item1-max-width-mobile, var(--s6-item1-max-width, none));
+    max-width: var(--s6-item1-max-width-mobile, var(--s6-item1-max-width, 360px));
     z-index: var(--s6-item1-z-index-mobile, var(--s6-item1-z-index, 1));
     opacity: var(--s6-item1-opacity-mobile, var(--s6-item1-opacity, 1));
     transform: translate3d(calc(-50% + var(--s6-item1-offset-x-mobile, var(--s6-item1-offset-x, 0px))), calc(-50% + var(--s6-item1-offset-y-mobile, var(--s6-item1-offset-y, 0px))), 0) scale(var(--s6-item1-scale-mobile, var(--s6-item1-scale, 1))) rotate(var(--s6-item1-rotate-mobile, var(--s6-item1-rotate, 0deg)));
@@ -2294,7 +2297,7 @@ const slide6RawConfig = {
   '--s6-item1-bottom': 'auto',
   '--s6-item1-width': '100%',
   '--s6-item1-height': 'auto',
-  '--s6-item1-max-width': 'none',
+  '--s6-item1-max-width': '360px',
   '--s6-item1-offset-x': '0px',
   '--s6-item1-offset-y': '0px',
   '--s6-item1-scale': '1',
@@ -2475,17 +2478,11 @@ function applyProportionalStageScale() {
   stageOffsetY = (rawHeight - DESIGN_BASE_H * stageScale) / 2;
 
   const invScale = 1 / Math.max(stageScale, 0.0001);
-  const slide3LogicalViewportWidth = rawWidth * invScale;
-  const slide3LogicalViewportHeight = rawHeight * invScale;
-  const slide3ViewportLeft = (DESIGN_BASE_W - slide3LogicalViewportWidth) / 2;
-  const slide3ViewportTop = (DESIGN_BASE_H - slide3LogicalViewportHeight) / 2;
-  const slide3CanvasLeft = (slide3LogicalViewportWidth - DESIGN_BASE_W) / 2;
-
-  const s6OverlayBleed = 2 * invScale;
-  const s6OverlayWidth = slide3LogicalViewportWidth + s6OverlayBleed * 2;
-  const s6OverlayHeight = slide3LogicalViewportHeight + s6OverlayBleed * 2;
-  const s6OverlayLeft = slide3ViewportLeft - s6OverlayBleed;
-  const s6OverlayTop = slide3ViewportTop - s6OverlayBleed;
+  const logicalViewportWidth = rawWidth * invScale;
+  const logicalViewportHeight = rawHeight * invScale;
+  const viewportLeftOffset = (DESIGN_BASE_W - logicalViewportWidth) / 2;
+  const viewportTopOffset = (DESIGN_BASE_H - logicalViewportHeight) / 2;
+  const slide3CanvasLeft = (logicalViewportWidth - DESIGN_BASE_W) / 2;
 
   applyStyleConfig({
     '--slide3-fit-scale': '1',
@@ -2494,15 +2491,15 @@ function applyProportionalStageScale() {
     '--slide7-fit-scale': '1',
     '--slide7-x-compensation': '0px',
     '--slide7-y-compensation': '0px',
-    '--slide3-viewport-width': `${slide3LogicalViewportWidth}px`,
-    '--slide3-viewport-height': `${slide3LogicalViewportHeight}px`,
-    '--slide3-viewport-left': `${slide3ViewportLeft}px`,
-    '--slide3-viewport-top': `${slide3ViewportTop}px`,
+    '--slide3-viewport-width': `${logicalViewportWidth}px`,
+    '--slide3-viewport-height': `${logicalViewportHeight}px`,
+    '--slide3-viewport-left': `${viewportLeftOffset}px`,
+    '--slide3-viewport-top': `${viewportTopOffset}px`,
     '--slide3-canvas-left': `${slide3CanvasLeft}px`,
-    '--s6-overlay-width': `${s6OverlayWidth}px`,
-    '--s6-overlay-height': `${s6OverlayHeight}px`,
-    '--s6-overlay-left': `${s6OverlayLeft}px`,
-    '--s6-overlay-top': `${s6OverlayTop}px`,
+    '--s6-viewport-width': `${logicalViewportWidth}px`,
+    '--s6-viewport-height': `${logicalViewportHeight}px`,
+    '--s6-viewport-left': `${viewportLeftOffset}px`,
+    '--s6-viewport-top': `${viewportTopOffset}px`,
     '--base-w': `${DESIGN_BASE_W}px`,
     '--base-h': `${DESIGN_BASE_H}px`,
     '--stage-scale': String(stageScale)
@@ -3630,9 +3627,11 @@ function updateSlide6Metrics() {
   const basketEl = s6Els.basket || $('s6BasketGroup');
   if (!slideEl || !basketEl) return;
 
-  const basketW = basketEl.offsetWidth || Math.min(BASE_W * 0.46, 210);
+  const viewW = slideEl.offsetWidth || BASE_W;
+  const viewH = slideEl.offsetHeight || BASE_H;
+  const basketW = basketEl.offsetWidth || Math.min(viewW * 0.46, 210);
   const basketH = basketEl.offsetHeight || Math.round(basketW * 0.92);
-  const basketTop = basketEl.offsetTop || (BASE_H - basketH - 22);
+  const basketTop = basketEl.offsetTop || (viewH - basketH - 22);
   const rawFlowerVar = getComputedStyle(slideEl).getPropertyValue('--s6-flower-size').trim();
   const parsedVal = parseFloat(rawFlowerVar);
   const flowerSize = Number.isFinite(parsedVal) && parsedVal > 0
@@ -3640,12 +3639,12 @@ function updateSlide6Metrics() {
     : BASE_W * 0.32;
 
   Object.assign(s6Metrics, {
-    viewW: BASE_W,
-    viewH: BASE_H,
+    viewW,
+    viewH,
     basketW,
     basketH,
     basketTop,
-    maxX: Math.max(0, BASE_W - basketW),
+    maxX: Math.max(0, viewW - basketW),
     flowerSize
   });
 }
