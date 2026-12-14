@@ -4308,11 +4308,8 @@ function playFlowerBlanketTransition(onMidpoint) {
 
     const activeRects = [];
     for (let i = 0; i < flowerPoolItems.length; i++) {
-      const el = flowerPoolItems[i].el;
-      const style = getComputedStyle(el);
-      if (style.visibility === 'hidden' || Number.parseFloat(style.opacity || '0') <= 0.02) continue;
-
-      const rect = el.getBoundingClientRect();
+      if (!states[i].busy) continue;
+      const rect = flowerPoolItems[i].el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) continue;
       activeRects.push(rect);
     }
@@ -4532,15 +4529,9 @@ const slide3TallCrop = (() => {
 
   let frame = 0;
   let observer = null;
-  let lastViewportHeight = 0;
-
   const BASELINE_HEIGHT = DESIGN_BASE_H || 732;
-  const ITEM_SELECTOR = [
-    'img', 'button', '.puzzle-piece', '.puzzle-board',
-    '.puzzle-instruction-hint', '.completion-group',
-    '.click-hint', '.btn-next-slide3', '#printingPhotoContainer',
-    '.group-bawah'
-  ].join(',');
+  const SAFE_GAP = 8;
+  const WRAPPER_SELECTOR = '.group-atas, .group-bawah';
 
   function reset() {
     slide.classList.remove('s3-tall-cropped');
@@ -4555,29 +4546,33 @@ const slide3TallCrop = (() => {
     if (frame) cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       frame = 0;
+
       const viewportHeight = Math.round(
         window.visualViewport?.height || window.innerHeight || 0
       );
+      const isPhone = window.innerWidth <= 480;
 
-      // Keep baseline/short phones and non-phone layouts exactly as authored.
-      const isNarrowPhone = window.innerWidth <= 480;
-      if (!isNarrowPhone || viewportHeight <= BASELINE_HEIGHT + 2) {
+      // Baseline/short phones and tablet/desktop retain source layout.
+      if (!isPhone || viewportHeight <= BASELINE_HEIGHT + 2) {
         reset();
         return;
       }
 
       const areaRect = itemsArea.getBoundingClientRect();
       const scale = Math.max(0.001, stageScale || 1);
-      const sourceHeight = itemsArea.offsetHeight || (areaRect.height / scale);
+      const sourceHeight = itemsArea.offsetHeight || areaRect.height / scale;
       if (!sourceHeight || !areaRect.height) return;
 
-      // Read each visible item's geometry once. Container wrappers are not
-      // included because their boxes represent the oversized empty canvas.
-      const elements = itemsArea.querySelectorAll(ITEM_SELECTOR);
+      // Measure actual visible descendants, not the 100%-height group wrappers.
+      // This includes positioned DIVs/decorations that the previous narrow
+      // selector missed, while excluding nested wrapper boxes that span canvas.
+      const elements = itemsArea.querySelectorAll('*');
       let minTop = Infinity;
       let maxBottom = -Infinity;
 
       for (const el of elements) {
+        if (el.matches(WRAPPER_SELECTOR)) continue;
+
         const style = getComputedStyle(el);
         if (style.display === 'none' || style.visibility === 'hidden') continue;
         if (Number.parseFloat(style.opacity || '1') <= 0.01) continue;
@@ -4587,42 +4582,50 @@ const slide3TallCrop = (() => {
 
         const top = (rect.top - areaRect.top) / scale;
         const bottom = (rect.bottom - areaRect.top) / scale;
-        minTop = Math.min(minTop, top);
-        maxBottom = Math.max(maxBottom, bottom);
+
+        if (Number.isFinite(top)) minTop = Math.min(minTop, top);
+        if (Number.isFinite(bottom)) maxBottom = Math.max(maxBottom, bottom);
       }
 
-      if (!Number.isFinite(minTop) || !Number.isFinite(maxBottom)) return;
+      if (!Number.isFinite(minTop) || !Number.isFinite(maxBottom) ||
+          maxBottom <= minTop) return;
 
-      const safePadding = 14;
-      const cropTop = Math.max(0, minTop - safePadding);
-      const cropBottom = Math.max(0, sourceHeight - maxBottom - safePadding);
-      const finalHeight = Math.max(1, sourceHeight - cropTop - cropBottom);
+      const cropTop = Math.max(0, minTop - SAFE_GAP);
+      const cropBottom = Math.max(0, sourceHeight - maxBottom - SAFE_GAP);
+      const contentHeight = maxBottom - minTop;
+      const finalHeight = Math.max(1, contentHeight + SAFE_GAP * 2);
 
-      if (cropTop + cropBottom < 20) {
+      // Avoid tiny changes that can cause resize jitter.
+      if (cropTop + cropBottom < 12) {
         reset();
         return;
       }
 
       slide.classList.add('s3-tall-cropped');
       container.style.height = `${finalHeight}px`;
+
+      // Preserve the original coordinate space so item positions, percentages,
+      // dimensions and relative spacing remain unchanged.
       itemsArea.style.position = 'absolute';
       itemsArea.style.inset = 'auto 0 auto 0';
       itemsArea.style.top = `${-cropTop}px`;
       itemsArea.style.height = `${sourceHeight}px`;
-      lastViewportHeight = viewportHeight;
     });
   }
 
   function observeContent() {
-    if (observer) observer.disconnect();
+    observer?.disconnect();
     observer = new MutationObserver((mutations) => {
-      // Ignore changes caused by our own crop styles; respond to visibility,
-      // class, and content changes inside the actual slide items.
-      if (mutations.some(m => m.target !== itemsArea &&
-          !(m.target === container && m.attributeName === 'style'))) {
-        measureAndCrop();
-      }
+      const relevant = mutations.some(m =>
+        m.type === 'childList' ||
+        (m.target !== itemsArea &&
+          (m.attributeName === 'class' ||
+           m.attributeName === 'hidden' ||
+           m.attributeName === 'style'))
+      );
+      if (relevant) measureAndCrop();
     });
+
     observer.observe(itemsArea, {
       subtree: true,
       childList: true,
@@ -4632,6 +4635,7 @@ const slide3TallCrop = (() => {
   }
 
   observeContent();
+
   return {
     update: measureAndCrop,
     reset,
